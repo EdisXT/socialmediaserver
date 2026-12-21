@@ -238,6 +238,23 @@ http://127.0.0.1:8000
 
 The development configuration supports source code mounting and automatic application reload to make backend development faster.
 
+### Using host Uvicorn with the existing development database
+
+If you run Uvicorn on the host and PostgreSQL in Docker Desktop, start Docker Desktop and the database before Uvicorn. From the project root, for the existing initialized development container run
+
+```sh
+docker compose -f docker-compose-dev.yml start postgres
+docker compose -f docker-compose-dev.yml exec postgres pg_isready -h 127.0.0.1
+```
+
+Wait for “accepting connections”. Host Uvicorn uses `DATABASE_HOSTNAME=127.0.0.1` and `DATABASE_PORT=5433`. Inside Compose the API uses `postgres:5432`. Use one API process on port 8000. For local development keep `RESEND_API_KEY=disabled` and both URL settings on loopback. Start host Uvicorn only if it is not already running.
+
+```sh
+venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload --no-access-log
+```
+
+If login fails while the frontend loads, inspect the actual POST status. A successful CORS preflight or API root response does not exercise PostgreSQL. Check the database first for a 503. Keep the exact origin allowlist intact.
+
 ### 4. Serve the static frontend
 
 For isolated development without a Docker build, use [the disposable PostgreSQL and API instructions](BASELINE.md#reproduce-locally). Use a separate terminal at the repository root for the static server.
