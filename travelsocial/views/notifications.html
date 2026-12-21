@@ -1,0 +1,63 @@
+<section id="notifications-view" class="app-view" data-view-name="notifications">
+
+    <div class="view-header">
+
+        <h2>Notifications</h2>
+
+        <p>
+            Stay updated with activity from other travelers.
+        </p>
+
+    </div>
+
+
+    <div class="notifications-card">
+
+        <!-- TOP BAR -->
+        <div class="notifications-header">
+
+            <div>
+                <h3>Activity</h3>
+
+                <p>
+                    Your latest Vortex activity
+                </p>
+            </div>
+
+
+            <div class="notification-actions">
+
+                <button id="load-notifications-button" type="button" title="Refresh notifications">
+                    ↻
+                </button>
+
+                <button id="mark-all-read-button" type="button">
+                    Mark all as read
+                </button>
+
+            </div>
+
+        </div>
+
+
+        <!-- UNREAD COUNT -->
+        <div class="notifications-summary">
+
+            <span>
+                Unread
+            </span>
+
+            <span id="notification-count" class="notification-count-badge">
+                0
+            </span>
+
+        </div>
+
+
+        <!-- JS INSERTS NOTIFICATIONS HERE -->
+        <!-- JS INSERTS NOTIFICATIONS HERE -->
+        <div id="notifications-container" class="notifications-list"></div>
+
+    </div>
+
+</section>

@@ -1,0 +1,627 @@
+/* ========================================
+   EXPLORE PAGE
+======================================== */
+
+#explore-view {
+    width: 100%;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 48px 40px 80px;
+    box-sizing: border-box;
+}
+
+#explore-view .view-header {
+    margin-bottom: 28px;
+}
+
+#explore-view .view-header h2 {
+    margin: 0 0 8px;
+    font-size: 32px;
+}
+
+#explore-view .view-header p {
+    margin: 0;
+    color: #737373;
+    font-size: 17px;
+}
+
+#explore-view .explore-search-card {
+    width: 100%;
+    max-width: 1200px;
+    padding: 24px;
+    margin: 0 0 36px;
+    box-sizing: border-box;
+    background: #fff;
+    border: 1px solid #e5e5e5;
+    border-radius: 18px;
+}
+
+#explore-form {
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: center;
+    box-sizing: border-box;
+}
+
+.explore-main-search {
+    width: 100%;
+    min-width: 0;
+}
+
+.explore-main-search input {
+    width: 100%;
+    height: 52px;
+    box-sizing: border-box;
+}
+
+.explore-filters {
+    display: grid;
+    grid-template-columns: 140px auto;
+    gap: 12px;
+    align-items: center;
+}
+
+#explore-sort {
+    width: 100%;
+    height: 52px;
+    margin: 0;
+    padding: 0 16px;
+    box-sizing: border-box;
+    border-radius: 12px;
+}
+
+.explore-search-button {
+    height: 52px;
+    margin: 0;
+    padding: 0 22px;
+    border: none;
+    border-radius: 12px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.explore-results-header {
+    margin: 34px 0 18px;
+}
+
+.explore-results-header h3 {
+    margin: 0 0 6px;
+    font-size: 22px;
+}
+
+.explore-results-header p {
+    margin: 0;
+    color: #737373;
+}
+
+#explore-results {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 20px;
+}
+
+.explore-travelers-section {
+    margin-top: 48px;
+    padding-top: 32px;
+    border-top: 1px solid #e5e5e5;
+}
+
+.explore-travelers-section h3 {
+    margin: 0 0 6px;
+    font-size: 22px;
+}
+
+.explore-travelers-section > p {
+    margin: 0 0 18px;
+    color: #737373;
+}
+
+#user-search-form {
+    display: flex;
+    gap: 10px;
+    width: 100%;
+    max-width: 660px;
+    margin: 0;
+}
+
+#user-search-input {
+    flex: 1;
+    min-width: 0;
+    height: 48px;
+    margin: 0;
+    padding: 0 15px;
+    box-sizing: border-box;
+    border: 1px solid #dedede;
+    border-radius: 12px;
+    font-size: 15px;
+}
+
+#user-search-input:focus {
+    outline: none;
+    border-color: #111;
+}
+
+#user-search-form button {
+    height: 48px;
+    margin: 0;
+    padding: 0 22px;
+    border: none;
+    border-radius: 12px;
+    background: #111;
+    color: #fff;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#user-search-results {
+    margin-top: 18px;
+}
+
+@media (max-width: 900px) {
+    #explore-form {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    #explore-form > #explore-search {
+        grid-column: 1 / -1;
+    }
+
+    #explore-form > #explore-country,
+    #explore-form > #explore-city,
+    #explore-form > #explore-trip-type,
+    #explore-form > #explore-sort,
+    #explore-form > button {
+        grid-column: auto;
+    }
+
+    #explore-results {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    #explore-view {
+        padding: 28px 16px 90px;
+    }
+
+    #explore-form {
+        grid-template-columns: 1fr;
+    }
+
+    #explore-form > #explore-search,
+    #explore-form > #explore-country,
+    #explore-form > #explore-city,
+    #explore-form > #explore-trip-type,
+    #explore-form > #explore-sort,
+    #explore-form > button {
+        grid-column: 1;
+    }
+
+    #explore-results {
+        grid-template-columns: 1fr;
+    }
+
+    #user-search-form {
+        flex-direction: column;
+    }
+}
+
+/* =========================================================
+   EXPLORE PAGE — SINGLE AUTHORITATIVE LAYOUT
+   ========================================================= */
+
+#explore-view {
+    width: 100%;
+    max-width: 1024px;
+    margin: 0 auto;
+    padding: 42px 32px 80px;
+    box-sizing: border-box;
+}
+
+#explore-view .view-header {
+    margin-bottom: 28px;
+}
+
+#explore-view .view-header h2 {
+    margin: 0 0 10px;
+}
+
+#explore-view .view-header p {
+    margin: 0;
+}
+
+#explore-view .explore-search-card {
+    width: 100%;
+    margin: 0 0 36px;
+    padding: 24px;
+    background: #fff;
+    border: 1px solid #e5e5e5;
+    border-radius: 18px;
+    box-sizing: border-box;
+}
+
+#explore-view #explore-form {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 10px !important;
+    width: 100% !important;
+    margin: 0 !important;
+}
+
+#explore-view #explore-form > #explore-search,
+#explore-view #explore-form > #explore-country,
+#explore-view #explore-form > #explore-city,
+#explore-view #explore-form > #explore-trip-type,
+#explore-view #explore-form > #explore-sort,
+#explore-view #explore-form > button {
+    grid-column: auto !important;
+    grid-row: auto !important;
+    margin: 0 !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: 48px !important;
+    box-sizing: border-box !important;
+}
+
+#explore-view #explore-form > #explore-search {
+    flex: 2 1 260px !important;
+    width: auto !important;
+}
+
+#explore-view #explore-form > #explore-country,
+#explore-view #explore-form > #explore-city {
+    flex: 1 1 115px !important;
+    width: auto !important;
+}
+
+#explore-view #explore-form > #explore-trip-type {
+    flex: 1.2 1 135px !important;
+    width: auto !important;
+}
+
+#explore-view #explore-form > #explore-sort {
+    flex: 1 1 120px !important;
+    width: auto !important;
+}
+
+#explore-view #explore-form > button {
+    flex: 0 0 105px !important;
+    width: 105px !important;
+    white-space: nowrap;
+}
+
+#explore-view .explore-results-section,
+#explore-view .traveler-search-section {
+    width: 100%;
+    margin-top: 36px;
+    box-sizing: border-box;
+}
+
+#explore-view #user-search-form {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+}
+
+#explore-view #user-search-input {
+    flex: 1;
+    min-width: 0;
+}
+
+@media (max-width: 900px) {
+    #explore-view {
+        padding: 28px 20px 70px;
+    }
+
+    #explore-view #explore-form {
+        flex-wrap: wrap !important;
+    }
+
+    #explore-view #explore-form > #explore-search {
+        flex: 1 1 100% !important;
+    }
+
+    #explore-view #explore-form > #explore-country,
+    #explore-view #explore-form > #explore-city,
+    #explore-view #explore-form > #explore-trip-type,
+    #explore-view #explore-form > #explore-sort {
+        flex: 1 1 calc(50% - 10px) !important;
+    }
+
+    #explore-view #explore-form > button {
+        flex: 1 1 100% !important;
+        width: 100% !important;
+    }
+}
+
+@media (max-width: 600px) {
+    #explore-view {
+        padding: 22px 14px 90px;
+    }
+
+    #explore-view .explore-search-card {
+        padding: 16px;
+        border-radius: 14px;
+    }
+
+    #explore-view #explore-form {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+    }
+
+    #explore-view #explore-form > #explore-search,
+    #explore-view #explore-form > #explore-country,
+    #explore-view #explore-form > #explore-city,
+    #explore-view #explore-form > #explore-trip-type,
+    #explore-view #explore-form > #explore-sort,
+    #explore-view #explore-form > button {
+        flex: none !important;
+        width: 100% !important;
+    }
+
+    #explore-view #user-search-form {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    #explore-view #user-search-form button {
+        width: 100%;
+    }
+}
+
+/* =========================================
+   EXPLORE FILTER BAR — CORRECT STRUCTURE
+   ========================================= */
+
+@media (min-width: 901px) {
+
+    #explore-view #explore-form {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        gap: 12px !important;
+        width: 100% !important;
+    }
+
+
+
+    #explore-view .explore-main-search {
+    flex: 4 1 460px !important;
+    width: auto !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+
+    position: relative;
+}
+
+#explore-view .explore-search-icon {
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    color: #737373;
+    pointer-events: none;
+    z-index: 2;
+}
+
+#explore-view .explore-search-icon svg {
+    width: 20px;
+    height: 20px;
+}
+
+#explore-view .explore-main-search #explore-search {
+    width: 100% !important;
+    height: 48px !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+
+    padding-left: 46px !important;
+}
+
+    #explore-view .explore-main-search #explore-search {
+        width: 100% !important;
+        height: 48px !important;
+        margin: 0 !important;
+        box-sizing: border-box !important;
+    }
+
+    #explore-view .explore-filters {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        gap: 10px !important;
+
+        flex: 3 1 600px !important;
+        width: auto !important;
+        min-width: 0 !important;
+        margin: 0 !important;
+    }
+
+    #explore-view .explore-filters #explore-country,
+    #explore-view .explore-filters #explore-city {
+        flex: 1 1 110px !important;
+        width: auto !important;
+        min-width: 0 !important;
+        height: 48px !important;
+        margin: 0 !important;
+    }
+
+    #explore-view .explore-filters #explore-trip-type {
+        flex: 1.2 1 125px !important;
+        width: auto !important;
+        min-width: 0 !important;
+        height: 48px !important;
+        margin: 0 !important;
+    }
+
+    #explore-view .explore-filters #explore-sort {
+        flex: 1 1 115px !important;
+        width: auto !important;
+        min-width: 0 !important;
+        height: 48px !important;
+        margin: 0 !important;
+    }
+
+    #explore-view .explore-filters .explore-search-button {
+        flex: 0 0 105px !important;
+        width: 105px !important;
+        height: 48px !important;
+        margin: 0 !important;
+        white-space: nowrap;
+    }
+}
+
+/* ---------- EXPLORE ---------- */
+
+body.dark-mode .explore-search-card {
+    background: #181818;
+    border-color: #303030;
+}
+
+body.dark-mode .explore-search-button {
+    background: #f5f5f5;
+    color: #111111;
+}
+
+body.dark-mode .explore-search-button:hover {
+    background: #dddddd;
+}
+
+
+/* EXPLORE */
+
+body.dark-mode .explore-page {
+    color: #f5f5f5;
+}
+
+body.dark-mode .explore-header h2,
+body.dark-mode .explore-section-header h3 {
+    color: #f5f5f5;
+}
+
+body.dark-mode .explore-header p,
+body.dark-mode .explore-section-header p {
+    color: #a0a0a0;
+}
+
+
+/* Main white Explore search card */
+
+body.dark-mode .explore-search-card {
+    background: #181818;
+    border: 1px solid #303030;
+}
+
+
+/* Explore inputs */
+
+body.dark-mode .explore-main-search input,
+body.dark-mode .explore-filters input,
+body.dark-mode .explore-filters select,
+body.dark-mode .traveler-search-form input {
+    background: #222222;
+    color: #f5f5f5;
+    border-color: #444444;
+}
+
+
+/* Placeholder text */
+
+body.dark-mode .explore-main-search input::placeholder,
+body.dark-mode .explore-filters input::placeholder,
+body.dark-mode .traveler-search-form input::placeholder {
+    color: #8f8f8f;
+}
+
+
+/* Search icon */
+
+body.dark-mode .explore-search-icon {
+    color: #8f8f8f;
+}
+
+
+/* Explore button */
+
+body.dark-mode .explore-search-button {
+    background: #f5f5f5;
+    color: #111111;
+}
+
+body.dark-mode .explore-search-button:hover {
+    background: #dddddd;
+}
+
+
+/* Traveler search button */
+
+body.dark-mode .traveler-search-form button {
+    color: #f5f5f5;
+}
+
+/* =========================================
+   DARK MODE - EXPLORE SEARCH CARD
+========================================= */
+
+body.dark-mode #explore-view .explore-search-card {
+    background: #181818;
+    border-color: #303030;
+}
+/* =========================================
+   EXPLORE - VIEW PROFILE BUTTON
+========================================= */
+
+#explore-view .view-profile-button {
+    padding: 10px 16px;
+    border: 1px solid #d8d8d8;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #111111;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+        background 0.2s ease,
+        border-color 0.2s ease,
+        transform 0.1s ease;
+}
+
+#explore-view .view-profile-button:hover {
+    background: #f1f1f1;
+    border-color: #c8c8c8;
+}
+
+#explore-view .view-profile-button:active {
+    transform: scale(0.97);
+}
+
+
+/* DARK MODE */
+
+body.dark-mode #explore-view .view-profile-button {
+    background: #2a2a2a;
+    color: #f5f5f5;
+    border-color: #444444;
+}
+
+body.dark-mode #explore-view .view-profile-button:hover {
+    background: #383838;
+    border-color: #555555;
+}
+
+.explore-photo {
+    max-width: 400px;
+    width: 100%;
+    height: auto;
+}

@@ -1,0 +1,101 @@
+<section id="messages-view" class="app-view" data-view-name="messages">
+
+    <div class="view-header messages-page-header">
+        <h2>Messages</h2>
+        <p>Connect with travelers and plan your next adventure.</p>
+    </div>
+
+    <div class="messages-layout">
+
+        <!-- LEFT: CONVERSATIONS -->
+        <div class="conversations-panel">
+
+            <div class="messages-panel-header">
+                <div>
+                    <h3>Conversations</h3>
+                    <p>Your recent messages</p>
+                </div>
+
+            </div>
+
+            <div class="conversation-search">
+                <span class="conversation-search-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="7"></circle>
+                        <line x1="16.65" y1="16.65" x2="21" y2="21"></line>
+                    </svg>
+                </span>
+
+                <input type="text" id="conversation-search-input" placeholder="Search conversations"
+                    autocomplete="off">
+            </div>
+
+            <div id="conversations-container" class="conversations-list"></div>
+
+        </div>
+
+
+        <!-- RIGHT: CURRENT CHAT -->
+        <div id="conversation-container" class="conversation-panel">
+
+            <div class="conversation-header">
+
+                <button id="mobile-messages-back-button" class="mobile-messages-back-button" type="button"
+                    aria-label="Back to conversations">
+                    ←
+                </button>
+
+                <div id="conversation-profile-link" class="conversation-user-info" role="button" tabindex="0">
+
+                    <div id="conversation-header-avatar" class="conversation-avatar-placeholder">
+                        V
+                    </div>
+
+                    <div>
+                        <h3 id="conversation-title">
+                            Select a conversation
+                        </h3>
+
+                        <p id="conversation-status" class="conversation-status">
+                            Choose a traveler to start chatting
+                        </p>
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- MESSAGES -->
+            <div id="messages-container" class="messages-list">
+
+                <div class="empty-conversation-state">
+                    <div class="empty-message-icon">✉</div>
+
+                    <h3>Your messages</h3>
+
+                    <p>
+                        Select a conversation to view your messages.
+                    </p>
+                </div>
+
+            </div>
+
+
+            <!-- MESSAGE INPUT -->
+            <form id="message-form" class="message-composer">
+
+                <input id="message-input" type="text" placeholder="Message..." autocomplete="off" required>
+
+                <button type="submit">
+                    Send
+                </button>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</section>

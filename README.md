@@ -238,6 +238,48 @@ http://127.0.0.1:8000
 
 The development configuration supports source code mounting and automatic application reload to make backend development faster.
 
+### 4. Serve the static frontend
+
+For isolated development without a Docker build, use [the disposable PostgreSQL and API instructions](BASELINE.md#reproduce-locally). Use a separate terminal at the repository root for the static server.
+
+```sh
+venv/bin/python -m http.server 5500 --directory travelsocial --bind 127.0.0.1
+```
+
+Open http://127.0.0.1:5500/ in a fresh browser profile. The local API is http://127.0.0.1:8000. The shell also accepts http://localhost:5500. Use HTTP because the browser loads modules and fragments over the same origin. Other development ports display a configuration error. External uploads are disabled locally. Use the isolated smoke suite below for verified login and simulated media delivery.
+
+A static server must serve the contents of `travelsocial/` at the site root. Preserve all nested directories and return real files with HTML, CSS and JavaScript MIME types. For a local Nginx check, point a **local-only** static server block at this directory, include the standard MIME types, and use `try_files $uri $uri/ =404` under `location /`. The repository's `nginx` template proxies to FastAPI and does not describe a static virtual host. With the local server listening on 5500, verify the nested paths and confirm that missing files return 404. Do not run both servers on that port.
+
+```sh
+for asset in views/home.html views/post-modal.html css/base.css js/app.js js/components/post-card.js js/utils/dom.js images/auth-background.jpg; do
+    curl --fail --silent --show-error --head "http://127.0.0.1:5500/$asset"
+done
+curl --head http://127.0.0.1:5500/views/missing.html
+```
+
+### Frontend ownership
+
+| Path under travelsocial | Responsibility |
+|---|---|
+| index.html, js/app.js | Sidebar, mobile controls, startup, fixed list of same-origin fragments, one initialization cycle and visible retry on failure |
+| views/{home,explore,messages,notifications,profile,saved,create,auth}.html | One script-free section per feature, mounted in the same document before binding |
+| views/post-modal.html | Shared profile and saved trip viewer |
+| js/config.js, js/api.js | Exact origins and upload policy, then token storage, bearer headers, forms, JSON, status codes, upload transport and safe errors |
+| js/navigation.js | View switching, enter and leave hooks, theme, mobile menu, focus |
+| js/auth.js | Registration, verification resend, login and logout. Verification links still open the API |
+| js/feed.js, js/components/post-card.js | Home refresh and owner actions, shared feed/search/saved rendering, photos, likes, comments, bookmarks and profile links |
+| js/posts.js | Composer, local previews, compression, image and tag attachment, editing and deletion |
+| js/explore.js | Trip search, sort and traveler search on form submission |
+| js/profiles.js | Own and traveler profiles, edit and avatar controls, follows, trips, modal and handoff to Messages |
+| js/messages.js | Inbox, search, selection, REST history and send, unread divider, mobile back and profile link |
+| js/notifications.js, js/saved.js | Notification count/list/read controls and bookmarked trip refresh/removal |
+| js/utils/dom.js | Safe nodes and image URLs, keyboard activation, pending write locks and cancellation of stale reads |
+| css/base.css, css/components.css, css/navigation.css | Theme variables and typography, shared controls and focus, shell and mobile layout |
+| css/{auth,create,explore,feed,messages,notifications,profile,saved}.css | Corresponding feature styles and breakpoints, including modal styles in profile.css |
+| images/ | Existing local artwork |
+
+Before this split the page loaded config, auth, posts, profiles, feed, notifications, messages, saved and navigation as classic scripts. The archived all-in-one script repeated API, token and form declarations, profile and post actions, notifications, chat, carousel and login handlers. Its old manual profile and inbox buttons had no matching elements. Navigation and inbox entry now own those loads. The profile Message button hands off to one conversation loader. No second document handler opens the same conversation. Notifications retain the signed-in ten-second count refresh. Explore still waits for a search.
+
 ## Database Migrations
 
 Alembic is used to manage database migrations.
@@ -260,11 +302,36 @@ When database models change, Alembic migrations provide a version-controlled way
 
 The backend includes automated tests using pytest and FastAPI's testing utilities.
 
-Run the test suite with:
+From the repository root, run the frontend checks with Node 24 (no package install).
 
-```bash
-pytest -v
+```sh
+node --test tests/config.test.js
 ```
+
+For PostgreSQL and Chrome, follow the first shell block in [BASELINE.md](BASELINE.md#reproduce-locally) using a new temporary cluster. In the same shell, before starting either manual server, run the opt-in browser suite. It uses the existing pytest fixtures, a temporary Chrome profile, intercepted mail and simulated upload responses. The local server on port 5500 forwards requests to the FastAPI test client. No separate API server is needed. Set `CHROME` to an existing Chrome executable if it is outside the default macOS location.
+
+```sh
+"$root/venv/bin/python" -m pytest -q "$root/tests/browser_smoke.py"
+```
+
+For manual checks, start the fresh disposable API and static server described above. Test registration and resend with synthetic data. To sign in without email, stop the local API, run the following in that same temporary shell **only against the new local database**, then restart the API with the same settings. This verifies just the synthetic account you registered as `local@example.com`.
+
+```sh
+"$root/venv/bin/python" - <<'PY'
+from app import database, models
+url = database.engine.url
+assert (url.host, url.port, url.database) == ("127.0.0.1", 55487, "socialmedia")
+with database.SessionLocal.begin() as db:
+    db.query(models.User).filter_by(email="local@example.com").one().is_verified = True
+PY
+```
+
+1. Log in, check that Network shows local requests only, toggle the theme and reload. Visit every sidebar and mobile menu item.
+2. Preview two photos, cycle and clear them. Publish a text trip with location, dates and tags. Like, comment, bookmark, search by tag, open Saved and close the modal with Escape. Check one write per action.
+3. Edit your profile, check the trip grid, and use a second disposable account for follow, chat, unread history, mobile back and notifications. Edit and delete only your synthetic post. Log out and check for a quiet Network panel.
+4. Block one view request in browser developer tools and reload. Check that startup offers Reload without initializing partial views. Unblock the request and retry.
+5. Stop the test servers and exit the disposable shell to stop PostgreSQL.
+
 
 The CI environment starts a PostgreSQL test database so automated tests can run against a database separate from production data.
 
@@ -406,11 +473,14 @@ socialmediaserver/
 ├── tests/
 │
 ├── travelsocial/
-│   ├── js/
 │   ├── index.html
-│   ├── navigation.js
-│   ├── script.js
-│   └── style.css
+│   ├── views/
+│   ├── css/
+│   ├── js/
+│   │   ├── app.js
+│   │   ├── components/
+│   │   └── utils/
+│   └── images/
 │
 ├── .env.example
 ├── .gitignore

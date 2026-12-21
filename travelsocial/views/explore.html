@@ -1,0 +1,127 @@
+<section id="explore-view" class="app-view" data-view-name="explore">
+
+    <div class="explore-page">
+
+        <!-- HEADER -->
+
+        <div class="explore-header">
+
+            <h2>Explore</h2>
+
+            <p>
+                Discover your next adventure.
+            </p>
+
+        </div>
+
+
+        <!-- MAIN TRIP SEARCH -->
+
+        <div class="explore-search-card">
+
+            <form id="explore-form">
+
+                <div class="explore-main-search">
+
+                    <span class="explore-search-icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="11" cy="11" r="7"></circle>
+                            <line x1="16.65" y1="16.65" x2="21" y2="21"></line>
+                        </svg>
+                    </span>
+
+                    <input id="explore-search" type="text"
+                        placeholder="Search destinations, trips, or experiences...">
+
+                </div>
+
+
+                <div class="explore-filters">
+
+                    <select id="explore-sort">
+
+                        <option value="newest">
+                            Newest
+                        </option>
+
+                        <option value="oldest">
+                            Oldest
+                        </option>
+
+                        <option value="most_liked">
+                            Most liked
+                        </option>
+
+                    </select>
+
+                    <button class="explore-search-button" type="submit">
+                        Explore
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+
+        <!-- TRIP DISCOVERY -->
+
+        <div class="explore-section">
+
+            <div class="explore-section-header">
+
+                <div>
+
+                    <h3>Discover trips</h3>
+
+                    <p>
+                        Find inspiration from travelers around the world.
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <div id="explore-results"></div>
+
+        </div>
+
+
+        <!-- TRAVELER SEARCH -->
+
+        <div class="explore-section travelers-section">
+
+            <div class="explore-section-header">
+
+                <div>
+                    <h3>Find travelers</h3>
+
+                    <p>
+                        Search the Vortex community.
+                    </p>
+                </div>
+
+            </div>
+
+
+            <form id="user-search-form" class="traveler-search-form">
+
+                <input id="user-search-input" type="text" placeholder="Search by username" required>
+
+                <button type="submit">
+                    Search
+                </button>
+
+            </form>
+
+
+            <div id="user-search-results"></div>
+
+        </div>
+
+    </div>
+
+</section>

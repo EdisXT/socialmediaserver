@@ -1,0 +1,1101 @@
+ /* ========================================
+   PROFILE PAGE
+======================================== */
+
+#profile-view {
+    max-width: 900px;
+}
+
+#profile-view .view-header {
+    margin-bottom: 28px;
+}
+
+#profile-view .view-header h2 {
+    font-size: 32px;
+    margin: 0 0 6px;
+}
+
+#profile-view .view-header p {
+    margin: 0;
+    color: #737373;
+}
+
+
+/* PROFILE CARD */
+
+.profile-main-card {
+    background: white;
+    border: 1px solid #e5e5e5;
+    border-radius: 18px;
+    padding: 32px;
+    margin-bottom: 24px;
+}
+
+.profile-top {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+}
+
+.profile-avatar-placeholder {
+    width: 110px;
+    height: 110px;
+
+    flex-shrink: 0;
+
+    border-radius: 50%;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: #111111;
+    color: white;
+
+    font-size: 38px;
+    font-weight: 700;
+}
+
+.profile-main-info {
+    flex: 1;
+}
+
+.profile-name-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+.profile-name-row h3 {
+    margin: 0;
+    font-size: 24px;
+}
+
+.profile-placeholder-text {
+    color: #737373;
+    margin-top: 14px;
+}
+
+
+/* EDIT PROFILE */
+
+.profile-edit-card {
+    background: white;
+    border: 1px solid #e5e5e5;
+    border-radius: 18px;
+    padding: 28px;
+    margin-bottom: 24px;
+}
+
+.profile-section-header {
+    margin-bottom: 24px;
+}
+
+.profile-section-header h3 {
+    margin: 0 0 5px;
+    font-size: 21px;
+}
+
+.profile-section-header p {
+    margin: 0;
+    color: #737373;
+}
+
+#edit-profile-form {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.profile-form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.profile-form-group label {
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.profile-form-group input,
+.profile-form-group textarea {
+    width: 100%;
+    box-sizing: border-box;
+
+    border: 1px solid #dbdbdb;
+    border-radius: 10px;
+
+    padding: 13px 14px;
+
+    font: inherit;
+    background: white;
+}
+
+.profile-form-group input {
+    height: 48px;
+}
+
+.profile-form-group textarea {
+    min-height: 120px;
+    resize: vertical;
+}
+
+.profile-form-group input:focus,
+.profile-form-group textarea:focus {
+    outline: none;
+    border-color: #111111;
+}
+
+.profile-form-actions {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.profile-form-actions button {
+    background: #111111;
+    color: white;
+
+    border: none;
+    border-radius: 10px;
+
+    padding: 12px 22px;
+
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.profile-form-actions button:hover {
+    opacity: 0.85;
+}
+
+/* =========================================
+   EDIT PROFILE - PROFILE PICTURE
+========================================= */
+
+.profile-picture-editor {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    margin-top: 8px;
+}
+
+
+/* Circular preview */
+
+.profile-picture-preview-wrapper {
+    width: 96px;
+    height: 96px;
+    flex-shrink: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 50%;
+    overflow: hidden;
+
+    background: #f3f3f3;
+    border: 1px solid #dedede;
+}
+
+
+#profile-picture-preview {
+    width: 100%;
+    height: 100%;
+
+    object-fit: cover;
+    border-radius: 50%;
+}
+
+
+#profile-picture-placeholder {
+    font-size: 14px;
+    color: #888;
+    text-align: center;
+}
+
+
+/* Right side controls */
+
+.profile-picture-controls {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+
+/* Choose photo button */
+
+.profile-picture-upload-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    min-height: 42px;
+    padding: 0 18px;
+
+    border: none;
+    border-radius: 10px;
+
+    background: #111;
+    color: #fff;
+
+    font-size: 14px;
+    font-weight: 600;
+
+    cursor: pointer;
+
+    transition:
+        opacity 0.2s ease,
+        transform 0.2s ease;
+}
+
+
+.profile-picture-upload-button:hover {
+    opacity: 0.82;
+}
+
+
+.profile-picture-upload-button:active {
+    transform: scale(0.98);
+}
+
+
+/* Remove photo button */
+
+#remove-profile-picture-button {
+    padding: 0;
+
+    border: none;
+    background: transparent;
+
+    color: #d93025;
+
+    font-size: 13px;
+    font-weight: 500;
+
+    cursor: pointer;
+}
+
+
+#remove-profile-picture-button:hover {
+    text-decoration: underline;
+}
+
+
+/* Helper text */
+
+.profile-picture-help {
+    margin: 0;
+
+    color: #737373;
+    font-size: 13px;
+}
+
+
+/* =========================================
+   DARK MODE
+========================================= */
+
+body.dark-mode .profile-picture-preview-wrapper {
+    background: #222;
+    border-color: #3a3a3a;
+}
+
+
+body.dark-mode #profile-picture-placeholder {
+    color: #888;
+}
+
+
+body.dark-mode .profile-picture-upload-button {
+    background: #f5f5f5;
+    color: #111;
+}
+
+
+body.dark-mode #remove-profile-picture-button {
+    color: #ff6b6b;
+}
+
+
+body.dark-mode .profile-picture-help {
+    color: #999;
+}
+
+
+/* LOAD PROFILE BUTTON */
+
+#load-my-profile-button {
+    border: none;
+    border-radius: 9px;
+
+    padding: 10px 16px;
+
+    font-weight: 600;
+    cursor: pointer;
+
+    background: #f1f1f1;
+}
+
+#load-my-profile-button:hover {
+    background: #e5e5e5;
+}
+
+
+/* TRAVELER PROFILE */
+
+.profile-discovered-section {
+    background: white;
+    border: 1px solid #e5e5e5;
+    border-radius: 18px;
+
+    padding: 28px;
+    margin-bottom: 40px;
+}
+
+.profile-discovered-section > h3 {
+    margin-top: 0;
+}
+
+
+/* MOBILE */
+
+@media (max-width: 700px) {
+
+    .profile-top {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .profile-name-row {
+        width: 100%;
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .profile-avatar-placeholder {
+        width: 90px;
+        height: 90px;
+        font-size: 30px;
+    }
+
+    .profile-main-card,
+    .profile-edit-card,
+    .profile-discovered-section {
+        padding: 20px;
+    }
+}
+
+/* =========================================
+   PROFILE TRIPS
+========================================= */
+
+.profile-trips-section {
+    margin-top: 32px;
+}
+
+.profile-trips-header {
+    margin-bottom: 18px;
+}
+
+.profile-trips-header h3 {
+    margin: 0 0 6px;
+    font-size: 22px;
+}
+
+.profile-trips-header p {
+    margin: 0;
+    color: #777;
+    font-size: 14px;
+}
+
+.profile-trips-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.profile-trip-card {
+    overflow: hidden;
+    border: 1px solid #e8e8e8;
+    border-radius: 14px;
+    background: #fff;
+    transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.profile-trip-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+}
+
+.profile-trip-image {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+    background: #f3f3f3;
+}
+
+.profile-trip-image img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+}
+
+.profile-trip-no-image {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #999;
+    font-size: 13px;
+    background:
+        linear-gradient(
+            135deg,
+            #f7f7f7,
+            #eeeeee
+        );
+}
+
+.profile-trip-info {
+    padding: 14px;
+}
+
+.profile-trip-info h4 {
+    margin: 0 0 6px;
+    font-size: 15px;
+    color: #111;
+}
+
+.profile-trip-info p {
+    margin: 0;
+    color: #777;
+    font-size: 13px;
+}
+
+.profile-trips-empty {
+    grid-column: 1 / -1;
+    padding: 32px;
+    border: 1px dashed #d8d8d8;
+    border-radius: 14px;
+    text-align: center;
+    color: #777;
+}
+
+@media (max-width: 900px) {
+    .profile-trips-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .profile-trips-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* PROFILE TRIPS */
+
+body.dark-mode .profile-trip-info h4 {
+    color: #f5f5f5;
+}
+
+body.dark-mode .profile-trip-info p,
+body.dark-mode .profile-trips-header p {
+    color: #999999;
+}
+
+body.dark-mode .profile-trip-no-image {
+    background: linear-gradient(
+        135deg,
+        #202020,
+        #292929
+    );
+    color: #888888;
+}
+
+body.dark-mode .profile-trip-card {
+    border-color: #303030;
+}
+
+
+/* =========================================
+   PROFILE IMAGE SIZE FIX
+========================================= */
+
+/* Main profile picture */
+#profile-picture,
+.profile-avatar img,
+.profile-picture img {
+    width: 118px !important;
+    height: 118px !important;
+
+    min-width: 118px;
+    max-width: 118px;
+
+    min-height: 118px;
+    max-height: 118px;
+
+    object-fit: cover;
+
+    border-radius: 50%;
+
+    display: block;
+}
+
+
+/* Edit-profile preview */
+#profile-picture-preview {
+    width: 96px !important;
+    height: 96px !important;
+
+    min-width: 96px;
+    max-width: 96px;
+
+    min-height: 96px;
+    max-height: 96px;
+
+    object-fit: cover;
+
+    border-radius: 50%;
+
+    display: block;
+}
+
+
+/* Keep profile avatar containers circular */
+.profile-avatar,
+.profile-picture-preview-wrapper {
+    overflow: hidden;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+/* =========================================
+   TRAVELER PROFILE PICTURE
+========================================= */
+
+.traveler-profile-picture {
+    width: 110px !important;
+    height: 110px !important;
+
+    min-width: 110px;
+    max-width: 110px;
+
+    min-height: 110px;
+    max-height: 110px;
+
+    border-radius: 50%;
+
+    object-fit: cover;
+
+    display: block;
+
+    margin-bottom: 16px;
+}
+/* =========================================
+   PROFILE PICTURES
+========================================= */
+
+/* My own profile */
+
+.my-profile-avatar {
+    width: 118px;
+    height: 118px;
+
+    min-width: 118px;
+    flex-shrink: 0;
+
+    border-radius: 50%;
+    overflow: hidden;
+}
+
+.my-profile-picture {
+    width: 100%;
+    height: 100%;
+
+    display: block;
+
+    object-fit: cover;
+    border-radius: 50%;
+}
+
+.my-profile-picture-fallback {
+    width: 100%;
+    height: 100%;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 50%;
+
+    background: #111;
+    color: white;
+
+    font-size: 38px;
+    font-weight: 700;
+}
+
+
+/* Other traveler's profile */
+
+.traveler-profile-picture,
+.traveler-profile-picture-fallback {
+    width: 110px;
+    height: 110px;
+
+    min-width: 110px;
+    min-height: 110px;
+
+    max-width: 110px;
+    max-height: 110px;
+
+    border-radius: 50%;
+
+    object-fit: cover;
+
+    margin-bottom: 16px;
+}
+
+.traveler-profile-picture {
+    display: block;
+}
+
+.traveler-profile-picture-fallback {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: #111;
+    color: white;
+
+    font-size: 34px;
+    font-weight: 700;
+}
+
+/* =========================================
+   PROFILE POST VIEWER MODAL
+========================================= */
+
+.profile-post-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 30px;
+}
+
+.profile-post-modal[hidden] {
+    display: none !important;
+}
+
+.profile-post-modal-backdrop {
+    position: absolute;
+    inset: 0;
+
+    background: rgba(0, 0, 0, 0.78);
+    backdrop-filter: blur(4px);
+}
+
+.profile-post-modal-content {
+    position: relative;
+    z-index: 1;
+
+    width: min(1100px, 92vw);
+    height: min(720px, 88vh);
+
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+
+    background: #ffffff;
+    border-radius: 16px;
+    overflow: hidden;
+
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.35);
+}
+
+
+/* IMAGE SIDE */
+
+.profile-post-modal-media {
+    position: relative;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    min-width: 0;
+
+    background: #0d0d0d;
+}
+
+#profile-post-modal-image {
+    width: 100%;
+    height: 100%;
+
+    display: block;
+
+    object-fit: contain;
+}
+
+
+/* CAROUSEL ARROWS */
+
+.profile-post-modal-arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+
+    width: 44px;
+    height: 44px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border: none;
+    border-radius: 50%;
+
+    background: rgba(0, 0, 0, 0.65);
+    color: #ffffff;
+
+    font-size: 30px;
+
+    cursor: pointer;
+
+    z-index: 3;
+}
+
+.profile-post-modal-prev {
+    left: 18px;
+}
+
+.profile-post-modal-next {
+    right: 18px;
+}
+
+.profile-post-modal-arrow:hover {
+    background: rgba(0, 0, 0, 0.85);
+}
+
+
+/* IMAGE COUNTER */
+
+.profile-post-modal-counter {
+    position: absolute;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+
+    padding: 6px 12px;
+
+    border-radius: 20px;
+
+    background: rgba(0, 0, 0, 0.7);
+    color: #ffffff;
+
+    font-size: 13px;
+    font-weight: 600;
+}
+
+
+/* DETAILS SIDE */
+
+.profile-post-modal-details {
+    min-width: 0;
+    overflow-y: auto;
+
+    background: #ffffff;
+    color: #111111;
+}
+
+.profile-post-modal-header {
+    padding: 24px;
+
+    border-bottom: 1px solid #e8e8e8;
+}
+
+.profile-post-modal-header h3 {
+    margin: 0 0 6px;
+}
+
+.profile-post-modal-location {
+    color: #777777;
+}
+
+.profile-post-modal-body {
+    padding: 24px;
+}
+
+.profile-post-modal-body h2 {
+    margin-top: 0;
+    margin-bottom: 16px;
+}
+
+.profile-post-modal-body p {
+    line-height: 1.6;
+}
+
+
+/* TAGS */
+
+.profile-post-modal-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    margin-top: 20px;
+}
+
+.profile-post-modal-tags span {
+    padding: 6px 10px;
+
+    border-radius: 20px;
+
+    background: #f1f1f1;
+
+    font-size: 13px;
+}
+
+
+/* CLOSE BUTTON */
+
+.profile-post-modal-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+
+    z-index: 10;
+
+    width: 38px;
+    height: 38px;
+
+    border: none;
+    border-radius: 50%;
+
+    background: rgba(0, 0, 0, 0.7);
+    color: #ffffff;
+
+    font-size: 26px;
+    line-height: 1;
+
+    cursor: pointer;
+}
+
+.profile-post-modal-close:hover {
+    background: #000000;
+}
+
+
+/* =========================================
+   DARK MODE
+========================================= */
+
+body.dark-mode .profile-post-modal-content,
+body.dark-mode .profile-post-modal-details {
+    background: #181818;
+    color: #f5f5f5;
+}
+
+body.dark-mode .profile-post-modal-header {
+    border-color: #303030;
+}
+
+body.dark-mode .profile-post-modal-location {
+    color: #9a9a9a;
+}
+
+body.dark-mode .profile-post-modal-tags span {
+    background: #292929;
+    color: #f5f5f5;
+}
+
+
+/* =========================================
+   PROFILE TRIP CLICK EFFECT
+========================================= */
+
+.profile-trip-card {
+    cursor: pointer;
+    transition:
+        transform 0.18s ease,
+        box-shadow 0.18s ease;
+}
+
+.profile-trip-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12);
+}
+
+/* =========================================================
+   MOBILE PROFILE POST MODAL
+========================================================= */
+
+@media (max-width: 768px) {
+
+    /* Full-screen modal */
+
+    .profile-post-modal {
+        padding: 0;
+        align-items: center;
+        justify-content: center;
+    }
+
+
+    /* Stack image + details vertically */
+
+    .profile-post-modal-content {
+        width: 100%;
+        height: 100%;
+        max-width: none;
+        max-height: none;
+
+        display: flex;
+        flex-direction: column;
+
+        border-radius: 0;
+        overflow-y: auto;
+    }
+
+
+    /* -------------------------------
+       IMAGE SECTION
+    -------------------------------- */
+
+    .profile-post-modal-media {
+        width: 100%;
+        min-height: 55vh;
+        height: 55vh;
+
+        flex-shrink: 0;
+
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        position: relative;
+
+        background: #000000;
+    }
+
+
+    .profile-post-modal-media img {
+        width: 100%;
+        height: 100%;
+
+        object-fit: contain;
+    }
+
+
+    /* -------------------------------
+       DETAILS SECTION
+    -------------------------------- */
+
+    .profile-post-modal-details {
+        width: 100%;
+        min-width: 0;
+
+        flex: none;
+
+        border-left: none;
+        border-top: 1px solid #303030;
+
+        overflow: visible;
+    }
+
+
+    .profile-post-modal-header {
+        padding: 18px 20px;
+    }
+
+
+    .profile-post-modal-body {
+        padding: 20px;
+    }
+
+
+    /* -------------------------------
+       CLOSE BUTTON
+    -------------------------------- */
+
+    .profile-post-modal-close {
+        position: fixed;
+
+        top: 16px;
+        right: 16px;
+
+        width: 42px;
+        height: 42px;
+
+        z-index: 10005;
+
+        border-radius: 50%;
+
+        background: rgba(0, 0, 0, 0.72);
+        color: #ffffff;
+    }
+
+
+    /* -------------------------------
+       CAROUSEL ARROWS
+    -------------------------------- */
+
+    .profile-post-modal-arrow {
+        width: 44px;
+        height: 44px;
+
+        font-size: 30px;
+    }
+
+
+    .profile-post-modal-prev {
+        left: 12px;
+    }
+
+
+    .profile-post-modal-next {
+        right: 12px;
+    }
+
+
+    /* -------------------------------
+       IMAGE COUNTER
+    -------------------------------- */
+
+    .profile-post-modal-counter {
+        bottom: 14px;
+    }
+}
+
+
+/* =========================================================
+   SMALL PHONE PROFILE MODAL
+========================================================= */
+
+@media (max-width: 480px) {
+
+    .profile-post-modal-media {
+        height: 52vh;
+        min-height: 52vh;
+    }
+
+    .profile-post-modal-header {
+        padding: 16px;
+    }
+
+    .profile-post-modal-body {
+        padding: 16px;
+    }
+}

@@ -1,1500 +1,208 @@
-// ========================================
-// USER SEARCH
-// ========================================
-
-const userSearchForm =
-    document.getElementById(
-        "user-search-form"
-    );
-
-
-userSearchForm.addEventListener("submit", function (event) {
-
-    event.preventDefault();
-
-
-    const query =
-        document.getElementById(
-            "user-search-input"
-        ).value;
-
-
-    fetch(
-        `${API_URL}/users/search?query=${encodeURIComponent(query)}`,
-        {
-
-            method: "GET",
-
-            headers: {
-
-                "Authorization":
-                    `Bearer ${token}`
-
-            }
-
-        }
-    )
-
-        .then(function (response) {
-
-            return response.json();
-
-        })
-
-        .then(function (users) {
-
-
-            const results =
-                document.getElementById(
-                    "user-search-results"
-                );
-
-
-            results.innerHTML = "";
-
-
-            users.forEach(function (user) {
-
-                results.innerHTML += `
-
-                    <div class="user-search-result">
-
-                        <strong>
-                            ${user.username || "No username"}
-                        </strong>
-
-                        <button
-                            class="view-profile-button"
-                            data-user-id="${user.id}">
-                            View Profile
-                        </button>
-
-                    </div>
-                `;
-
-            });
-
-
-            if (users.length === 0) {
-
-                results.innerHTML =
-                    "<p>No users found.</p>";
-
-            }
-
-        });
-
-});
-
-
-// ========================================
-// VIEW PROFILE
-// ========================================
-
-document.addEventListener("click", function (event) {
-
-    if (
-        !event.target.classList.contains(
-            "view-profile-button"
-        )
-    ) {
-        return;
-    }
-
-
-    const userId =
-        event.target.dataset.userId;
-
-
-    loadProfile(userId);
-    showView("profile");
-
-});
-
-
-// ========================================
-// LOAD PROFILE
-// ========================================
-
-function loadProfile(userId) {
-
-    const myProfileSection =
-        document.getElementById(
-            "my-profile-section"
-        );
-
-    const travelerProfileSection =
-        document.getElementById(
-            "traveler-profile-section"
-        );
-
-    myProfileSection.hidden = true;
-    travelerProfileSection.hidden = false;
-
-
-    fetch(
-        `${API_URL}/users/${userId}/profile`,
-        {
-            method: "GET",
-
-            headers: {
-                "Authorization":
-                    `Bearer ${token}`
-            }
-        }
-    )
-
-        .then(function (response) {
-
-            return response.json();
-
-        })
-
-        .then(function (profile) {
-
-
-            const profileContainer =
-                document.getElementById(
-                    "profile-container"
-                );
-
-
-            profileContainer.innerHTML = `
-
-                <div class="profile-card">
-
-                    ${profile.profile_picture
-                    ? `
-                            <img
-                                class="traveler-profile-picture"
-                                src="${profile.profile_picture}"
-                                alt="Profile picture"
-                            >
-                        `
-                    : `
-                            <div class="traveler-profile-picture-fallback">
-                                ${(profile.username || "V")
-                        .charAt(0)
-                        .toUpperCase()}
-                            </div>
-                        `
-                }
-
-
-                    <h3>
-                        ${profile.username || "No username"}
-                    </h3>
-
-
-                    <p>
-                        ${profile.bio || "No bio yet."}
-                    </p>
-
-
-                    <p>
-                        Home:
-                        ${profile.home_country || "Not set"}
-                    </p>
-
-
-                    <p>
-                        Followers:
-                        <strong>
-                            ${profile.followers_count}
-                        </strong>
-                    </p>
-
-
-                    <p>
-                        Following:
-                        <strong>
-                            ${profile.following_count}
-                        </strong>
-                    </p>
-
-
-                    <button
-                        class="follow-button"
-                        data-user-id="${profile.id}"
-                        data-following="${profile.is_following}"
-                        type="button"
-                    >
-                        ${profile.is_following
-                    ? "Unfollow"
-                    : "Follow"
-                }
-                    </button>
-
-
-                    <button
-                        class="message-user-button"
-                        data-user-id="${profile.id}"
-                        data-username="${profile.username || "User"}"
-                        type="button"
-                    >
-                        Message
-                    </button>
-
-                </div>
-            `;
-
-
-            loadProfileTrips(userId);
-
-        });
-
-}
-
-// ========================================
-// LOAD PROFILE TRIPS
-// ========================================
-
-function loadProfileTrips(userId) {
-
-    const tripsSection =
-        document.getElementById(
-            "profile-trips-section"
-        );
-
-    const tripsContainer =
-        document.getElementById(
-            "profile-trips-container"
-        );
-
-    tripsSection.hidden = false;
-
-    tripsContainer.innerHTML =
-        "<p>Loading trips...</p>";
-
-    fetch(`${API_URL}/posts/?user_id=${userId}`, {
-
-        method: "GET",
-
-        headers: {
-            "Authorization":
-                `Bearer ${token}`
-        }
-
-    })
-        .then(function (response) {
-
-            return response.json();
-
-        })
-        .then(function (posts) {
-
-
-            tripsContainer.innerHTML = "";
-
-            if (posts.length === 0) {
-
-                tripsContainer.innerHTML = `
-                    <div class="profile-trips-empty">
-                        <p>
-                            This traveler hasn't shared any trips yet.
-                        </p>
-                    </div>
-                `;
-
-                return;
-            }
-
-            posts.forEach(function (item) {
-
-                const post = item.Post;
-
-                tripsContainer.innerHTML += `
-
-                    <div
-                        class="profile-trip-card"
-                        data-post-id="${post.id}"
-                    >
-
-                        <div class="profile-trip-image">
-
-                            ${post.image_urls && post.image_urls.length > 0
-                        ? `
-        <img
-            src="${post.image_urls[0]}"
-            alt="${post.title || "Trip"}"
-        >
-    `
-                        : post.image_url
-                            ? `
-            <img
-                src="${post.image_url}"
-                alt="${post.title || "Trip"}"
-            >
-        `
-                            : `
-            <div class="profile-trip-no-image">
-                No image
-            </div>
-        `
-                    }
-
-                        </div>
-
-                        <div class="profile-trip-info">
-
-                            <h4>
-                                ${post.title || "Untitled trip"}
-                            </h4>
-
-                            <p>
-                                ${post.city || ""}
-                                ${post.city && post.country
-                        ? ", "
-                        : ""
-                    }
-                                ${post.country || ""}
-                            </p>
-
-                        </div>
-
-                    </div>
-                `;
-
-            });
-
-        });
-
-}
-
-
-// ========================================
-// FOLLOW / UNFOLLOW
-// ========================================
-
-document.addEventListener("click", function (event) {
-
-    if (
-        !event.target.classList.contains(
-            "follow-button"
-        )
-    ) {
-        return;
-    }
-
-
-    const button =
-        event.target;
-
-
-    const userId =
-        button.dataset.userId;
-
-
-    const isFollowing =
-        button.dataset.following === "true";
-
-
-    // UNFOLLOW
-
-    if (isFollowing) {
-
-        fetch(
-            `${API_URL}/users/${userId}/follow`,
-            {
-
-                method: "DELETE",
-
-                headers: {
-
-                    "Authorization":
-                        `Bearer ${token}`
-
-                }
-
-            }
-        )
-
-            .then(function (response) {
-
-                if (!response.ok) {
-
-                    console.log(
-                        "Could not unfollow:",
-                        response.status
-                    );
-
-                    return;
-                }
-
-
-                console.log(
-                    "User unfollowed"
-                );
-
-
-                loadProfile(userId);
-
-            });
-
-
-        // FOLLOW
-
-    } else {
-
-        fetch(
-            `${API_URL}/users/${userId}/follow`,
-            {
-
-                method: "POST",
-
-                headers: {
-
-                    "Authorization":
-                        `Bearer ${token}`
-
-                }
-
-            }
-        )
-
-            .then(function (response) {
-
-                return response
-                    .json()
-                    .then(function (data) {
-
-                        return {
-
-                            ok: response.ok,
-
-                            data: data
-
-                        };
-
-                    });
-
-            })
-
-            .then(function (result) {
-
-                console.log(
-                    "Follow:",
-                    result.data
-                );
-
-
-                if (!result.ok) {
-
-                    return;
-
-                }
-
-
-                loadProfile(userId);
-
-            });
-
-    }
-
-});
-
-
-
-// ========================================
-// MY PROFILE
-// ========================================
-
-const myProfileContainer =
-    document.getElementById("my-profile-container");
-
-
-// ========================================
-// EDIT PROFILE ELEMENTS
-// ========================================
-
-const editProfileForm =
-    document.getElementById("edit-profile-form");
-
-const editProfileMessage =
-    document.getElementById("edit-profile-message");
-
-const profilePictureInput =
-    document.getElementById("edit-profile-picture");
-
-const profilePicturePreview =
-    document.getElementById("profile-picture-preview");
-
-const profilePicturePlaceholder =
-    document.getElementById("profile-picture-placeholder");
-
-const removeProfilePictureButton =
-    document.getElementById("remove-profile-picture-button");
-
-
-// ========================================
-// PROFILE PICTURE STATE
-// ========================================
-
-let selectedProfilePicture = null;
-
-let currentProfilePictureUrl = null;
-
-let removeCurrentProfilePicture = false;
-
-
-// ========================================
-// LOAD MY PROFILE
-// ========================================
-
-function loadMyProfile() {
-
-    if (!token) {
-        return;
-    }
-
-
-    const myProfileSection =
-        document.getElementById(
-            "my-profile-section"
-        );
-
-    const travelerProfileSection =
-        document.getElementById(
-            "traveler-profile-section"
-        );
-
-
-    if (myProfileSection) {
-        myProfileSection.hidden = false;
-    }
-
-    if (travelerProfileSection) {
-        travelerProfileSection.hidden = true;
-    }
-
-
-    fetch(`${API_URL}/users/me`, {
-
-        method: "GET",
-
-        headers: {
-            "Authorization":
-                `Bearer ${token}`
-        }
-
-    })
-
-        .then(function (response) {
-
-            if (!response.ok) {
-                throw new Error(
-                    "Could not load profile."
-                );
-            }
-
-            return response.json();
-
-        })
-
-        .then(function (user) {
-
-            // ========================================
-            // DISPLAY PROFILE
-            // ========================================
-
-            const profilePictureHtml =
-                user.profile_picture
-                    ? `
-                        <img
-                            src="${user.profile_picture}"
-                            alt="${user.username || "User"}"
-                            class="my-profile-picture"
-                        >
-                    `
-                    : `
-                        <div class="my-profile-picture-fallback">
-                            ${(
-                        user.username ||
-                        "V"
-                    )
-                        .charAt(0)
-                        .toUpperCase()
-                    }
-                        </div>
-                    `;
-
-
-            myProfileContainer.innerHTML = `
-
-                <div class="my-profile-display">
-
-                    <div class="my-profile-avatar">
-                        ${profilePictureHtml}
-                    </div>
-
-                    <div class="my-profile-info">
-
-                        <h3>
-                            ${user.username || "User"}
-                        </h3>
-
-                        <p>
-                            ${user.email}
-                        </p>
-
-                        <p>
-                            Bio:
-                            ${user.bio || "No bio yet"}
-                        </p>
-
-                        <p>
-                            Home country:
-                            ${user.home_country || "Not set"}
-                        </p>
-
-                    </div>
-
-                </div>
-
-            `;
-
-
-            // ========================================
-            // LOAD MY TRIPS
-            // ========================================
-
-            loadProfileTrips(user.id);
-
-
-            // ========================================
-            // FILL EDIT FORM
-            // ========================================
-
-            document.getElementById(
-                "edit-username"
-            ).value =
-                user.username || "";
-
-
-            document.getElementById(
-                "edit-bio"
-            ).value =
-                user.bio || "";
-
-
-            document.getElementById(
-                "edit-home-country"
-            ).value =
-                user.home_country || "";
-
-
-            // ========================================
-            // RESET PROFILE PICTURE STATE
-            // ========================================
-
-            currentProfilePictureUrl =
-                user.profile_picture || null;
-
-            selectedProfilePicture = null;
-
-            removeCurrentProfilePicture = false;
-
-            profilePictureInput.value = "";
-
-
-            // ========================================
-            // SHOW CURRENT PICTURE IN EDIT PREVIEW
-            // ========================================
-
-            if (currentProfilePictureUrl) {
-
-                profilePicturePreview.src =
-                    currentProfilePictureUrl;
-
-                profilePicturePreview.hidden =
-                    false;
-
-                profilePicturePlaceholder.hidden =
-                    true;
-
-                removeProfilePictureButton.hidden =
-                    false;
-
-            } else {
-
-                profilePicturePreview.src = "";
-
-                profilePicturePreview.hidden =
-                    true;
-
-                profilePicturePlaceholder.hidden =
-                    false;
-
-                removeProfilePictureButton.hidden =
-                    true;
-
-            }
-
-        })
-
-        .catch(function (error) {
-
-            console.log(
-                "Load profile error:",
-                error
-            );
-
-        });
-
-}
-
-
-// ========================================
-// PROFILE PICTURE PREVIEW
-// ========================================
-
-profilePictureInput.addEventListener(
-    "change",
-    function () {
-
-        const file =
-            profilePictureInput.files[0];
-
-
-        if (!file) {
+import { request, uploadMedia } from "./api.js";
+import { photos, place } from "./components/post-card.js";
+import { activate, avatar, button, byId, el, imageUrl, picture, reader, run, submit } from "./utils/dom.js";
+
+export function initModal() {
+    const modal = byId("profile-post-modal");
+    const close = byId("close-profile-post-modal");
+    const title = byId("profile-post-modal-title");
+    const img = byId("profile-post-modal-image");
+    const prev = byId("profile-post-modal-prev");
+    const next = byId("profile-post-modal-next");
+    const counter = byId("profile-post-modal-counter");
+    const reads = reader(title);
+    const background = document.querySelectorAll(".sidebar, .app-main");
+    let opener, urls, index;
+
+    function move(delta) {
+        prev.hidden = next.hidden = counter.hidden = urls.length < 2;
+        img.hidden = !urls.length;
+        if (!urls.length) {
+            img.removeAttribute("src");
             return;
         }
+        index = (index + delta + urls.length) % urls.length;
+        img.src = urls[index];
+        counter.textContent = (index + 1) + " / " + urls.length;
+    }
+    img.onerror = () => { img.hidden = true; };
+    next.onclick = () => move(1);
+    prev.onclick = () => move(-1);
+    close.onclick = () => {
+        reads.cancel();
+        modal.hidden = true;
+        background.forEach(node => { node.inert = false; });
+        document.body.style.overflow = "";
+        opener?.focus();
+    };
+    modal.querySelector(".profile-post-modal-backdrop").onclick = () => close.click();
+    modal.onkeydown = event => {
+        if (event.key === "Escape") close.click();
+        if (event.key === "ArrowRight") move(1);
+        if (event.key === "ArrowLeft") move(-1);
+        if (event.key === "Tab" && (urls.length < 2 ||
+            (event.shiftKey ? event.target === close : event.target === next))) {
+            event.preventDefault();
+            (event.shiftKey && urls.length > 1 ? next : close).focus();
+        }
+    };
+    return id => {
+        opener = document.activeElement;
+        background.forEach(node => { node.inert = true; });
+        modal.hidden = false;
+        document.body.style.overflow = "hidden";
+        close.focus();
+        urls = [];
+        index = 0;
+        move(0);
+        title.textContent = "Loading trip…";
+        for (const key of ["username", "location", "story", "tags"]) {
+            byId("profile-post-modal-" + key).replaceChildren();
+        }
+        reads.load(signal => request("/posts/" + id, { signal }), data => {
+            const item = data.Post ?? data;
+            title.textContent = item.title;
+            byId("profile-post-modal-username").textContent = item.owner?.username || "User";
+            byId("profile-post-modal-location").textContent = place(item);
+            byId("profile-post-modal-story").textContent = item.content;
+            byId("profile-post-modal-tags").append(...(item.tags || []).map(tag => el("span", "", "#" + tag.name)));
+            urls = photos(item);
+            move(0);
+        });
+    };
+}
 
+function initEditor(refresh) {
+    const editor = byId("profile-edit-card");
+    const status = byId("edit-profile-message");
+    const input = byId("edit-profile-picture");
+    const preview = byId("profile-picture-preview");
+    const remove = byId("remove-profile-picture-button");
+    const edit = byId("open-edit-profile-button");
+    let current, selected, temporary;
 
-        // Only allow image files
-
+    function showPicture(src) {
+        if (temporary) URL.revokeObjectURL(temporary);
+        temporary = selected ? URL.createObjectURL(selected) : null;
+        const url = temporary || imageUrl(src);
+        preview.hidden = remove.hidden = !url;
+        byId("profile-picture-placeholder").hidden = Boolean(url);
+        if (url) preview.src = url;
+        else preview.removeAttribute("src");
+    }
+    input.onchange = () => {
+        const file = input.files[0];
+        if (!file) return;
         if (!file.type.startsWith("image/")) {
-
-            editProfileMessage.textContent =
-                "Please choose an image file.";
-
-            profilePictureInput.value = "";
-
+            input.value = "";
+            status.textContent = "Please choose an image file.";
             return;
         }
-
-
-        selectedProfilePicture = file;
-
-        removeCurrentProfilePicture = false;
-
-
-        const previewUrl =
-            URL.createObjectURL(file);
-
-
-        profilePicturePreview.src =
-            previewUrl;
-
-        profilePicturePreview.hidden =
-            false;
-
-        profilePicturePlaceholder.hidden =
-            true;
-
-        removeProfilePictureButton.hidden =
-            false;
-
-
-        profilePicturePreview.onload =
-            function () {
-
-                URL.revokeObjectURL(
-                    previewUrl
-                );
-
-            };
-
-    }
-);
-
-
-// ========================================
-// REMOVE PROFILE PICTURE
-// ========================================
-
-removeProfilePictureButton.addEventListener(
-    "click",
-    function () {
-
-        selectedProfilePicture = null;
-
-        currentProfilePictureUrl = null;
-
-        removeCurrentProfilePicture = true;
-
-        profilePictureInput.value = "";
-
-        profilePicturePreview.src = "";
-
-        profilePicturePreview.hidden = true;
-
-        profilePicturePlaceholder.hidden = false;
-
-        removeProfilePictureButton.hidden = true;
-
-    }
-);
-
-
-// ========================================
-// UPLOAD PROFILE PICTURE TO CLOUDINARY
-// ========================================
-
-function uploadProfilePicture(file) {
-
-    const formData =
-        new FormData();
-
-
-    formData.append(
-        "file",
-        file
-    );
-
-    formData.append(
-        "upload_preset",
-        "vortex_upload"
-    );
-
-
-    return fetch(
-        "https://api.cloudinary.com/v1_1/x1x2g1sa/image/upload",
-        {
-            method: "POST",
-            body: formData
-        }
-    )
-
-        .then(function (response) {
-
-            if (!response.ok) {
-
-                throw new Error(
-                    "Profile picture upload failed."
-                );
-
-            }
-
-            return response.json();
-
-        })
-
-        .then(function (data) {
-
-            if (!data.secure_url) {
-
-                throw new Error(
-                    "Cloudinary did not return an image URL."
-                );
-
-            }
-
-
-            return data.secure_url;
-
-        });
-
+        selected = file;
+        showPicture();
+    };
+    remove.onclick = () => {
+        input.value = "";
+        current = selected = null;
+        showPicture();
+    };
+    edit.onclick = () => {
+        editor.hidden = false;
+        byId("edit-username").focus();
+    };
+    byId("cancel-edit-profile-button").onclick = () => {
+        editor.hidden = true;
+        edit.focus();
+    };
+    submit(byId("edit-profile-form"), status, async () => {
+        status.textContent = "Saving profile...";
+        const body = {
+            username: byId("edit-username").value.trim(),
+            bio: byId("edit-bio").value.trim(),
+            home_country: byId("edit-home-country").value.trim(),
+            profile_picture: selected ? await uploadMedia(selected) : current
+        };
+        await request("/users/profile", { method: "PUT", body });
+        refresh();
+        status.textContent = "Profile updated successfully!";
+    });
+    return user => {
+        byId("edit-username").value = user.username || "";
+        byId("edit-bio").value = user.bio || "";
+        byId("edit-home-country").value = user.home_country || "";
+        input.value = "";
+        selected = null;
+        current = user.profile_picture;
+        showPicture(current);
+        edit.disabled = false;
+    };
 }
 
+export function initProfiles(navigate, open) {
+    const mine = byId("my-profile-container");
+    const other = byId("profile-container");
+    const trips = byId("profile-trips-container");
+    const tripReads = reader(trips);
+    let profileReads, active;
+    const populate = initEditor(() => {
+        if (active !== null) return;
+        enter();
+        byId("profile-edit-card").hidden = false;
+    });
 
-// ========================================
-// SAVE PROFILE
-// ========================================
-
-editProfileForm.addEventListener(
-    "submit",
-    function (event) {
-
-        event.preventDefault();
-
-
-        const username =
-            document.getElementById(
-                "edit-username"
-            ).value.trim();
-
-
-        const bio =
-            document.getElementById(
-                "edit-bio"
-            ).value.trim();
-
-
-        const homeCountry =
-            document.getElementById(
-                "edit-home-country"
-            ).value.trim();
-
-
-        editProfileMessage.textContent =
-            "Saving profile...";
-
-
-        // ========================================
-        // DETERMINE PROFILE PICTURE URL
-        // ========================================
-
-        let picturePromise;
-
-
-        if (selectedProfilePicture) {
-
-            // Upload new image
-
-            picturePromise =
-                uploadProfilePicture(
-                    selectedProfilePicture
-                );
-
-        } else if (removeCurrentProfilePicture) {
-
-            // User clicked Remove
-
-            picturePromise =
-                Promise.resolve(null);
-
+    function showUser(user) {
+        if (active === null) {
+            mine.replaceChildren(el("div", "my-profile-display",
+                el("div", "my-profile-avatar", avatar(user, "my-profile-picture")),
+                el("div", "my-profile-info", el("h3", "", user.username || "User"),
+                    el("p", "", user.email), el("p", "", "Bio: " + (user.bio || "No bio yet")),
+                    el("p", "", "Home country: " + (user.home_country || "Not set")))));
+            populate(user);
         } else {
-
-            // Keep existing image
-
-            picturePromise =
-                Promise.resolve(
-                    currentProfilePictureUrl
-                );
-
+            const status = el("p");
+            const follow = button("follow-button", user.is_following ? "Unfollow" : "Follow", () =>
+                run(follow, status, async () => {
+                    await request("/users/" + user.id + "/follow", { method: user.is_following ? "DELETE" : "POST" });
+                    if (active === user.id) enter(user.id);
+                }));
+            other.replaceChildren(el("div", "profile-card", avatar(user, "traveler-profile-picture"),
+                el("h3", "", user.username || "No username"), el("p", "", user.bio || "No bio yet."),
+                el("p", "", "Home: " + (user.home_country || "Not set")),
+                el("p", "", "Followers: ", el("strong", "", user.followers_count)),
+                el("p", "", "Following: ", el("strong", "", user.following_count)), follow,
+                button("message-user-button", "Message", () => navigate("messages", user)), status));
         }
-
-
-        // ========================================
-        // UPDATE PROFILE
-        // ========================================
-
-        picturePromise
-
-            .then(function (profilePictureUrl) {
-
-                return fetch(
-                    `${API_URL}/users/profile`,
-                    {
-
-                        method: "PUT",
-
-                        headers: {
-
-                            "Authorization":
-                                `Bearer ${token}`,
-
-                            "Content-Type":
-                                "application/json"
-
-                        },
-
-                        body: JSON.stringify({
-
-                            username: username,
-
-                            bio: bio,
-
-                            profile_picture:
-                                profilePictureUrl,
-
-                            home_country:
-                                homeCountry
-
-                        })
-
-                    }
-                );
-
-            })
-
-            .then(function (response) {
-
-                return response
-                    .json()
-                    .then(function (data) {
-
-                        return {
-
-                            ok: response.ok,
-
-                            data: data
-
-                        };
-
-                    });
-
-            })
-
-            .then(function (result) {
-
-                if (!result.ok) {
-
-                    console.log(
-                        "Profile update failed:",
-                        result.data
-                    );
-
-
-                    editProfileMessage.textContent =
-                        result.data.detail ||
-                        "Could not update profile.";
-
-                    return;
-                }
-
-
-                console.log(
-                    "Profile updated:",
-                    result.data
-                );
-
-
-                editProfileMessage.textContent =
-                    "Profile updated successfully!";
-
-
-                // Reset temporary image state
-
-                selectedProfilePicture = null;
-
-                removeCurrentProfilePicture = false;
-
-
-                // Reload profile with saved data
-
-                loadMyProfile();
-
-            })
-
-            .catch(function (error) {
-
-                console.log(
-                    "Profile update error:",
-                    error
-                );
-
-
-                editProfileMessage.textContent =
-                    "Could not save profile. Please try again.";
-
-            });
-
-    }
-);
-
-// ========================================
-// MESSAGE USER
-// ========================================
-
-document.addEventListener("click", function (event) {
-
-    if (
-        !event.target.classList.contains(
-            "message-user-button"
-        )
-    ) {
-        return;
-    }
-
-    const userId =
-        event.target.dataset.userId;
-
-    const username =
-        event.target.dataset.username;
-
-    // Open Messages page
-    showView("messages");
-
-    // Open conversation with this user
-    openConversation(
-        Number(userId),
-        username
-    );
-
-});
-
-// ========================================
-// OPEN / CLOSE EDIT PROFILE
-// ========================================
-
-const openEditProfileButton =
-    document.getElementById("open-edit-profile-button");
-
-const profileEditCard =
-    document.getElementById("profile-edit-card");
-
-
-openEditProfileButton.addEventListener(
-    "click",
-    function () {
-
-        profileEditCard.hidden = false;
-
-    }
-);
-
-// ========================================
-// CANCEL EDIT PROFILE
-// ========================================
-
-const cancelEditProfileButton =
-    document.getElementById("cancel-edit-profile-button");
-
-cancelEditProfileButton.addEventListener(
-    "click",
-    function () {
-
-        profileEditCard.hidden = true;
-
-    }
-);
-
-// ========================================
-// PROFILE POST MODAL
-// ========================================
-
-const profilePostModal =
-    document.getElementById("profile-post-modal");
-
-const profilePostModalImage =
-    document.getElementById("profile-post-modal-image");
-
-const profilePostModalPrev =
-    document.getElementById("profile-post-modal-prev");
-
-const profilePostModalNext =
-    document.getElementById("profile-post-modal-next");
-
-const profilePostModalCounter =
-    document.getElementById("profile-post-modal-counter");
-
-const profilePostModalUsername =
-    document.getElementById("profile-post-modal-username");
-
-const profilePostModalLocation =
-    document.getElementById("profile-post-modal-location");
-
-const profilePostModalTitle =
-    document.getElementById("profile-post-modal-title");
-
-const profilePostModalStory =
-    document.getElementById("profile-post-modal-story");
-
-const profilePostModalTags =
-    document.getElementById("profile-post-modal-tags");
-
-const closeProfilePostModalButton =
-    document.getElementById("close-profile-post-modal");
-
-
-let profileModalImages = [];
-let profileModalImageIndex = 0;
-
-
-// ========================================
-// UPDATE MODAL IMAGE
-// ========================================
-
-function updateProfileModalImage() {
-
-    if (profileModalImages.length === 0) {
-        return;
-    }
-
-    profilePostModalImage.src =
-        profileModalImages[profileModalImageIndex];
-
-    profilePostModalCounter.textContent =
-        `${profileModalImageIndex + 1} / ${profileModalImages.length}`;
-
-
-    if (profileModalImages.length <= 1) {
-
-        profilePostModalPrev.style.display = "none";
-        profilePostModalNext.style.display = "none";
-        profilePostModalCounter.style.display = "none";
-
-    } else {
-
-        profilePostModalPrev.style.display = "flex";
-        profilePostModalNext.style.display = "flex";
-        profilePostModalCounter.style.display = "block";
-
-    }
-}
-
-
-// ========================================
-// OPEN PROFILE POST
-// ========================================
-
-function openProfilePost(postId) {
-
-    fetch(`${API_URL}/posts/${postId}`, {
-
-        method: "GET",
-
-        headers: {
-            "Authorization": `Bearer ${token}`
-        }
-
-    })
-        .then(function (response) {
-
-            if (!response.ok) {
-                throw new Error("Could not load post.");
-            }
-
-            return response.json();
-
-        })
-        .then(function (data) {
-
-            const post = data.Post || data;
-
-
-            // Get every available image for this post
-            // Get every available image for this post
-
-            profileModalImages = [];
-
-            // Add image_urls if the backend provides them
-            if (
-                Array.isArray(post.image_urls) &&
-                post.image_urls.length > 0
-            ) {
-                post.image_urls.forEach(function (imageUrl) {
-
-                    if (
-                        imageUrl &&
-                        !profileModalImages.includes(imageUrl)
-                    ) {
-                        profileModalImages.push(imageUrl);
-                    }
-
-                });
-            }
-
-            // Add main image
-            if (
-                post.image_url &&
-                !profileModalImages.includes(post.image_url)
-            ) {
-                profileModalImages.push(post.image_url);
-            }
-
-            // Add carousel images
-            if (
-                Array.isArray(post.images) &&
-                post.images.length > 0
-            ) {
-                post.images.forEach(function (image) {
-
-                    if (
-                        image.image_url &&
-                        !profileModalImages.includes(image.image_url)
-                    ) {
-                        profileModalImages.push(
-                            image.image_url
-                        );
-                    }
-
-                });
-            }
-
-            profileModalImageIndex = 0;
-
-
-            profilePostModalUsername.textContent =
-                post.owner?.username || "Traveler";
-
-
-            const locationParts = [];
-
-            if (post.city) {
-                locationParts.push(post.city);
-            }
-
-            if (post.country) {
-                locationParts.push(post.country);
-            }
-
-            profilePostModalLocation.textContent =
-                locationParts.join(", ");
-
-
-            profilePostModalTitle.textContent =
-                post.title || "Untitled trip";
-
-
-            profilePostModalStory.textContent =
-                post.content || "";
-
-
-            profilePostModalTags.innerHTML = "";
-
-            if (post.tags && post.tags.length > 0) {
-
-                post.tags.forEach(function (tag) {
-
-                    const tagElement =
-                        document.createElement("span");
-
-                    tagElement.textContent =
-                        `#${tag.name || tag}`;
-
-                    profilePostModalTags.appendChild(
-                        tagElement
-                    );
-
-                });
-
-            }
-
-
-            if (profileModalImages.length > 0) {
-
-                profilePostModalImage.style.display =
-                    "block";
-
-                updateProfileModalImage();
-
-            } else {
-
-                profilePostModalImage.style.display =
-                    "none";
-
-                profilePostModalPrev.style.display =
-                    "none";
-
-                profilePostModalNext.style.display =
-                    "none";
-
-                profilePostModalCounter.style.display =
-                    "none";
-
-            }
-
-
-            profilePostModal.hidden = false;
-
-            document.body.style.overflow = "hidden";
-
-        })
-        .catch(function (error) {
-
-            console.error(
-                "Profile post modal error:",
-                error
-            );
-
+        byId("profile-trips-section").hidden = false;
+        trips.textContent = "Loading trips…";
+        tripReads.load(signal => request("/posts/?user_id=" + user.id, { signal }), data => {
+            trips.replaceChildren(...data.map(({ Post: item }) => {
+                const card = el("div", "profile-trip-card", el("div", "profile-trip-image",
+                    picture(photos(item)[0], item.title, "", el("div", "profile-trip-no-image", "No image"))),
+                    el("div", "profile-trip-info", el("h4", "", item.title || "Untitled trip"), el("p", "", place(item))));
+                card.dataset.postId = item.id;
+                activate(card, () => open(item.id));
+                return card;
+            }));
+            if (!data.length) trips.append(el("div", "profile-trips-empty", "This traveler hasn't shared any trips yet."));
         });
+    }
+    function leave() {
+        profileReads?.cancel();
+        tripReads.cancel();
+        active = undefined;
+    }
+    function enter(id = null) {
+        leave();
+        active = id;
+        byId("my-profile-section").hidden = id !== null;
+        byId("traveler-profile-section").hidden = id === null;
+        byId("profile-edit-card").hidden = byId("profile-trips-section").hidden = true;
+        byId("open-edit-profile-button").disabled = true;
+        byId("edit-profile-message").textContent = "";
+        const target = id === null ? mine : other;
+        target.textContent = "Loading profile…";
+        profileReads = reader(target);
+        profileReads.load(signal => request(id === null ? "/users/me" : "/users/" + id + "/profile", { signal }), showUser);
+    }
+    return { enter, leave };
 }
-
-
-// ========================================
-// PROFILE TRIP CLICK
-// ========================================
-
-document.addEventListener("click", function (event) {
-
-    const tripCard =
-        event.target.closest(".profile-trip-card");
-
-    if (!tripCard) {
-        return;
-    }
-
-    const postId =
-        tripCard.dataset.postId;
-
-    if (postId) {
-        openProfilePost(postId);
-    }
-
-});
-
-
-// ========================================
-// CAROUSEL BUTTONS
-// ========================================
-
-profilePostModalNext.addEventListener(
-    "click",
-    function () {
-
-        if (profileModalImages.length <= 1) {
-            return;
-        }
-
-        profileModalImageIndex++;
-
-        if (
-            profileModalImageIndex >=
-            profileModalImages.length
-        ) {
-            profileModalImageIndex = 0;
-        }
-
-        updateProfileModalImage();
-
-    }
-);
-
-
-profilePostModalPrev.addEventListener(
-    "click",
-    function () {
-
-        if (profileModalImages.length <= 1) {
-            return;
-        }
-
-        profileModalImageIndex--;
-
-        if (profileModalImageIndex < 0) {
-            profileModalImageIndex =
-                profileModalImages.length - 1;
-        }
-
-        updateProfileModalImage();
-
-    }
-);
-
-
-// ========================================
-// CLOSE MODAL
-// ========================================
-
-function closeProfilePostModal() {
-
-    profilePostModal.hidden = true;
-
-    document.body.style.overflow = "";
-
-}
-
-
-closeProfilePostModalButton.addEventListener(
-    "click",
-    closeProfilePostModal
-);
-
-
-document.addEventListener(
-    "click",
-    function (event) {
-
-        if (
-            event.target.classList.contains(
-                "profile-post-modal-backdrop"
-            )
-        ) {
-            closeProfilePostModal();
-        }
-
-    }
-);

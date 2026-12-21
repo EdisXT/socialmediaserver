@@ -1,0 +1,826 @@
+/* ========================================
+   CREATE TRIP PAGE
+======================================== */
+
+.create-page {
+    width: 100%;
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 40px 32px 80px;
+}
+
+.create-header {
+    margin-bottom: 24px;
+}
+
+.create-header h2 {
+    margin: 0 0 6px;
+    font-size: 28px;
+    font-weight: 700;
+}
+
+.create-header p {
+    margin: 0;
+    color: #737373;
+    font-size: 15px;
+}
+
+
+/* MAIN CREATE CARD */
+
+.create-trip-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+
+    background: white;
+
+    border: 1px solid #dbdbdb;
+    border-radius: 16px;
+
+    overflow: hidden;
+
+    min-height: 620px;
+}
+
+/* =========================================
+   CREATE TRIP IMAGE PREVIEW
+========================================= */
+
+.image-preview-section {
+    width: 100%;
+    margin-top: 22px;
+}
+
+.image-preview-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+#image-preview-count {
+    font-size: 14px;
+    font-weight: 600;
+    color: #555;
+}
+
+#clear-images-button {
+    border: none;
+    background: transparent;
+    color: #e5484d;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+
+/* HORIZONTAL PHOTO PREVIEW */
+
+.image-preview-container {
+    display: flex;
+    gap: 12px;
+
+    width: 100%;
+
+    overflow-x: auto;
+    overflow-y: hidden;
+
+    padding-bottom: 8px;
+
+    scroll-snap-type: x mandatory;
+}
+
+
+/* INDIVIDUAL PHOTO */
+
+.image-preview-item {
+    flex: 0 0 240px;
+
+    width: 240px;
+    height: 240px;
+
+    overflow: hidden;
+
+    border-radius: 16px;
+    border: 1px solid #ddd;
+
+    background: #f4f4f4;
+
+    scroll-snap-align: start;
+}
+
+.image-preview-item img {
+    width: 100%;
+    height: 100%;
+
+    display: block;
+
+    object-fit: cover;
+}
+
+
+/* ONE PHOTO = BIGGER */
+
+.image-preview-item:only-child {
+    flex-basis: 320px;
+    width: 320px;
+    height: 320px;
+}
+
+
+/* SCROLLBAR */
+
+.image-preview-container::-webkit-scrollbar {
+    height: 6px;
+}
+
+.image-preview-container::-webkit-scrollbar-thumb {
+    background: #c5c5c5;
+    border-radius: 999px;
+}
+
+
+/* DARK MODE */
+
+body.dark-mode .image-preview-item {
+    background: #222;
+    border-color: #3a3a3a;
+}
+
+body.dark-mode #image-preview-count {
+    color: #d0d0d0;
+}
+
+body.dark-mode #clear-images-button {
+    color: #ff6b6b;
+}
+
+body.dark-mode
+.image-preview-container::-webkit-scrollbar-thumb {
+    background: #555;
+}
+
+
+/* ========================================
+   PHOTO SIDE
+======================================== */
+
+.create-photo-panel {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 40px;
+
+    background: #fafafa;
+
+    border-right: 1px solid #dbdbdb;
+}
+
+.photo-upload-area {
+    width: 100%;
+    min-height: 420px;
+
+    border: 2px dashed #d5d5d5;
+    border-radius: 16px;
+
+    display: flex;
+    flex-direction: column;
+
+    align-items: center;
+    justify-content: center;
+
+    text-align: center;
+
+    padding: 40px 25px;
+}
+
+.upload-icon {
+    width: 64px;
+    height: 64px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border: 2px solid #111;
+    border-radius: 50%;
+
+    font-size: 36px;
+    font-weight: 300;
+
+    margin-bottom: 20px;
+}
+
+.photo-upload-area h3 {
+    margin: 0 0 8px;
+    font-size: 20px;
+}
+
+.photo-upload-area > p {
+    margin: 0 0 22px;
+    color: #737373;
+    line-height: 1.5;
+}
+
+
+/* Hide ugly default file input */
+
+#post-image {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+
+/* Custom select photo button */
+
+.photo-upload-button {
+    display: inline-flex;
+
+    align-items: center;
+    justify-content: center;
+
+    padding: 11px 20px;
+
+    background: #111;
+    color: white;
+
+    border-radius: 9px;
+
+    font-weight: 600;
+    font-size: 14px;
+
+    cursor: pointer;
+
+    transition:
+        transform 0.15s ease,
+        opacity 0.15s ease;
+}
+
+.photo-upload-button:hover {
+    opacity: 0.85;
+}
+
+.photo-upload-button:active {
+    transform: scale(0.97);
+}
+
+.photo-upload-area .upload-hint {
+    margin-top: 14px;
+    margin-bottom: 0;
+
+    font-size: 12px;
+    color: #999;
+}
+
+
+/* ========================================
+   DETAILS SIDE
+======================================== */
+
+.create-details-panel {
+    padding: 32px;
+
+    display: flex;
+    flex-direction: column;
+
+    gap: 18px;
+}
+
+.create-field {
+    display: flex;
+    flex-direction: column;
+
+    gap: 7px;
+
+    min-width: 0;
+}
+
+.create-field label {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.create-field input,
+.create-field textarea {
+    width: 100%;
+
+    box-sizing: border-box;
+
+    border: 1px solid #dbdbdb;
+    border-radius: 9px;
+
+    padding: 12px 13px;
+
+    background: #fafafa;
+
+    font: inherit;
+
+    outline: none;
+
+    transition:
+        border-color 0.15s ease,
+        background 0.15s ease;
+}
+
+.create-field input {
+    height: 44px;
+}
+
+.create-field textarea {
+    min-height: 120px;
+    resize: vertical;
+}
+
+.create-field input:focus,
+.create-field textarea:focus {
+    border-color: #777;
+    background: white;
+}
+
+.create-field small {
+    color: #8e8e8e;
+    font-size: 11px;
+}
+
+
+/* TWO FIELDS NEXT TO EACH OTHER */
+
+.create-row {
+    display: grid;
+
+    grid-template-columns:
+        minmax(0, 1fr)
+        minmax(0, 1fr);
+
+    gap: 14px;
+}
+
+
+/* SHARE BUTTON */
+
+.create-submit-button {
+    width: 100%;
+
+    border: none;
+    border-radius: 9px;
+
+    padding: 13px 20px;
+
+    margin-top: 4px;
+
+    background: #111;
+    color: white;
+
+    font-size: 14px;
+    font-weight: 700;
+
+    cursor: pointer;
+
+    transition:
+        opacity 0.15s ease,
+        transform 0.15s ease;
+}
+
+.create-submit-button:hover {
+    opacity: 0.85;
+}
+
+.create-submit-button:active {
+    transform: scale(0.99);
+}
+
+/* ========================================
+   RESPONSIVE CREATE PAGE
+======================================== */
+
+@media (max-width: 850px) {
+
+    .create-page {
+        padding: 24px 18px 100px;
+    }
+
+    .create-trip-form {
+        grid-template-columns: 1fr;
+    }
+
+    .create-photo-panel {
+        border-right: none;
+        border-bottom: 1px solid #dbdbdb;
+
+        padding: 24px;
+    }
+
+    .photo-upload-area {
+        min-height: 280px;
+    }
+
+}
+
+
+@media (max-width: 550px) {
+
+    .create-row {
+        grid-template-columns: 1fr;
+    }
+
+    .create-details-panel {
+        padding: 22px;
+    }
+
+    .create-header h2 {
+        font-size: 24px;
+    }
+
+}
+
+/* ---------- CREATE TRIP ---------- */
+
+body.dark-mode .create-page,
+body.dark-mode .create-trip-form {
+    color: #f5f5f5;
+}
+
+body.dark-mode .create-trip-form {
+    background: #181818;
+    border-color: #303030;
+}
+
+body.dark-mode .create-photo-section,
+body.dark-mode .create-form-section {
+    background: #181818;
+    border-color: #303030;
+}
+
+body.dark-mode .create-upload-area {
+    background: #202020;
+    border-color: #444444;
+}
+
+body.dark-mode .create-upload-area p {
+    color: #aaaaaa;
+}
+
+
+/* =========================================
+   CREATE TRIP PREVIEW CAROUSEL
+========================================= */
+
+.image-preview-container {
+    width: 100%;
+    margin-top: 16px;
+}
+
+.create-preview-carousel {
+    position: relative;
+    width: 100%;
+    max-width: 100%;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    border-radius: 16px;
+    background: #111;
+}
+
+.create-preview-carousel-image {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+}
+
+.create-preview-arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+
+    width: 42px;
+    height: 42px;
+
+    border: none;
+    border-radius: 50%;
+
+    background: rgba(0, 0, 0, 0.65);
+    color: white;
+
+    font-size: 30px;
+    line-height: 1;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    cursor: pointer;
+    z-index: 2;
+}
+
+.create-preview-arrow-left {
+    left: 14px;
+}
+
+.create-preview-arrow-right {
+    right: 14px;
+}
+
+.create-preview-arrow:hover {
+    background: rgba(0, 0, 0, 0.85);
+}
+
+.create-preview-carousel-counter {
+    position: absolute;
+    right: 14px;
+    top: 14px;
+
+    padding: 6px 10px;
+
+    border-radius: 999px;
+
+    background: rgba(0, 0, 0, 0.65);
+    color: white;
+
+    font-size: 13px;
+    font-weight: 600;
+
+    z-index: 2;
+}
+
+/* =========================================
+   CREATE TRIP DARK MODE - FINAL OVERRIDE
+========================================= */
+
+body.dark-mode #create-post-view input,
+body.dark-mode #create-post-view textarea,
+body.dark-mode #create-post-view select {
+    background: #202020 !important;
+    color: #f5f5f5 !important;
+    border-color: #3a3a3a !important;
+}
+
+body.dark-mode #create-post-view input::placeholder,
+body.dark-mode #create-post-view textarea::placeholder {
+    color: #8f8f8f !important;
+}
+
+body.dark-mode #create-post-view input:focus,
+body.dark-mode #create-post-view textarea:focus,
+body.dark-mode #create-post-view select:focus {
+    background: #202020 !important;
+    color: #f5f5f5 !important;
+    border-color: #666 !important;
+}
+
+body.dark-mode #create-post-view input,
+body.dark-mode #create-post-view textarea,
+body.dark-mode #create-post-view select {
+    background: #202020 !important;
+    color: #f5f5f5 !important;
+    border-color: #3a3a3a !important;
+}
+
+body.dark-mode #create-post-view input::placeholder,
+body.dark-mode #create-post-view textarea::placeholder {
+    color: #8f8f8f !important;
+}
+/* =========================================
+   CREATE TRIP PHOTO PANEL - FINAL OVERRIDES
+========================================= */
+
+/* Left side stays light even in dark mode */
+body.dark-mode .create-photo-panel,
+body.dark-mode .photo-upload-area {
+    color: #111;
+}
+
+body.dark-mode .photo-upload-area h3 {
+    color: #111;
+}
+
+body.dark-mode .photo-upload-area p,
+body.dark-mode .upload-hint {
+    color: #737373;
+}
+
+body.dark-mode #image-preview-count {
+    color: #555;
+}
+
+/* Cleaner upload icon */
+.upload-icon {
+    width: 54px;
+    height: 54px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    margin: 0 auto 16px;
+
+    border: 2px solid #222;
+    border-radius: 50%;
+
+    font-size: 30px;
+    font-weight: 300;
+    line-height: 1;
+
+    color: #222;
+    background: transparent;
+}
+
+/* Preview heading */
+.image-preview-header {
+    color: #111;
+}
+
+#clear-images-button {
+    color: #ff4d4f;
+}
+
+/* Keep carousel arrows readable */
+.image-preview-item .preview-arrow {
+    color: white;
+}
+
+/* =========================================
+   CREATE TRIP - PHOTO AREA FINAL
+========================================= */
+
+.create-photo-panel {
+    background: #ffffff;
+    color: #111111;
+}
+
+.photo-upload-area {
+    color: #111111;
+}
+
+.photo-upload-area h3 {
+    color: #111111 !important;
+}
+
+.photo-upload-area > p {
+    color: #666666 !important;
+}
+
+.upload-hint {
+    color: #8a8a8a !important;
+}
+
+
+/* Smaller cleaner + icon */
+
+.upload-icon {
+    width: 48px;
+    height: 48px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    margin: 0 auto 14px;
+
+    border: 1.5px solid #222222;
+    border-radius: 50%;
+
+    background: transparent;
+    color: #222222 !important;
+
+    font-size: 25px;
+    font-weight: 300;
+    line-height: 1;
+}
+
+
+/* Preview information */
+
+.image-preview-section {
+    width: 100%;
+    margin-top: 28px;
+}
+
+.image-preview-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    margin-bottom: 14px;
+}
+
+#image-preview-count {
+    color: #555555 !important;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+#clear-images-button {
+    background: transparent;
+    border: none;
+
+    color: #ff4d4f !important;
+
+    font-size: 14px;
+    font-weight: 600;
+
+    cursor: pointer;
+}
+
+
+/* Carousel */
+
+.create-preview-carousel {
+    position: relative;
+
+    width: 100%;
+    aspect-ratio: 4 / 5;
+
+    overflow: hidden;
+
+    border-radius: 16px;
+    background: #f3f3f3;
+}
+
+.create-preview-carousel-image {
+    width: 100%;
+    height: 100%;
+
+    display: block;
+
+    object-fit: cover;
+}
+
+
+/* Carousel arrows */
+
+.create-preview-arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+
+    z-index: 2;
+
+    width: 42px;
+    height: 42px;
+
+    border: none;
+    border-radius: 50%;
+
+    background: rgba(0, 0, 0, 0.55);
+    color: #ffffff !important;
+
+    font-size: 28px;
+
+    cursor: pointer;
+}
+
+.create-preview-arrow-left {
+    left: 14px;
+}
+
+.create-preview-arrow-right {
+    right: 14px;
+}
+
+
+/* 1 / 3 counter */
+
+.create-preview-carousel-counter {
+    position: absolute;
+
+    top: 14px;
+    right: 14px;
+
+    z-index: 2;
+
+    padding: 6px 10px;
+
+    border-radius: 999px;
+
+    background: rgba(0, 0, 0, 0.6);
+    color: #ffffff !important;
+
+    font-size: 13px;
+    font-weight: 600;
+}
+
+
+/* IMPORTANT:
+   dark mode must NOT turn the white photo area text white */
+
+body.dark-mode .create-photo-panel,
+body.dark-mode .photo-upload-area {
+    color: #111111;
+}
+
+body.dark-mode .photo-upload-area h3 {
+    color: #111111 !important;
+}
+
+body.dark-mode .photo-upload-area > p,
+body.dark-mode .upload-hint {
+    color: #777777 !important;
+}
+
+body.dark-mode #image-preview-count {
+    color: #555555 !important;
+}

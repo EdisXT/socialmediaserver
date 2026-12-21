@@ -1,0 +1,424 @@
+/* ========================================
+   NOTIFICATIONS PAGE
+======================================== */
+
+#notifications-view {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 36px 28px 80px;
+}
+
+#notifications-view .view-header {
+    margin-bottom: 24px;
+}
+
+#notifications-view .view-header h2 {
+    font-size: 30px;
+    margin: 0 0 6px;
+}
+
+#notifications-view .view-header p {
+    margin: 0;
+    color: #737373;
+    font-size: 16px;
+}
+
+
+/* Main notification card */
+
+.notifications-card {
+    background: white;
+    border: 1px solid #e5e5e5;
+    border-radius: 18px;
+    overflow: hidden;
+}
+
+
+/* Header */
+
+.notifications-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+
+    padding: 22px 24px;
+
+    border-bottom: 1px solid #eeeeee;
+}
+
+.notifications-header h3 {
+    margin: 0 0 4px;
+    font-size: 20px;
+}
+
+.notifications-header p {
+    margin: 0;
+    color: #737373;
+    font-size: 14px;
+}
+
+
+/* Buttons */
+
+.notification-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.notification-actions button {
+    border: none;
+    border-radius: 10px;
+    padding: 10px 14px;
+
+    font-size: 14px;
+    font-weight: 600;
+
+    cursor: pointer;
+}
+
+#load-notifications-button {
+    width: 42px;
+    height: 42px;
+    padding: 0;
+
+    font-size: 20px;
+}
+
+#mark-all-read-button {
+    background: #111111;
+    color: white;
+}
+
+
+/* Unread summary */
+
+.notifications-summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    padding: 16px 24px;
+
+    font-size: 14px;
+    font-weight: 600;
+
+    border-bottom: 1px solid #eeeeee;
+}
+
+.notification-count-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    min-width: 24px;
+    height: 24px;
+
+    padding: 0 7px;
+
+    border-radius: 999px;
+
+    background: #111111;
+    color: white !important;
+
+    font-size: 12px;
+}
+
+
+/* Where notifications appear */
+
+#notifications-container {
+    min-height: 160px;
+}
+
+
+/* Mobile */
+
+@media (max-width: 600px) {
+
+    #notifications-view {
+        padding: 28px 16px 90px;
+    }
+
+    .notifications-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .notification-actions {
+        width: 100%;
+    }
+
+    #mark-all-read-button {
+        flex: 1;
+    }
+}
+
+/* ========================================
+   NOTIFICATIONS EMPTY STATE
+======================================== */
+
+.notifications-empty-state {
+    min-height: 230px;
+
+    display: flex;
+    flex-direction: column;
+
+    justify-content: center;
+    align-items: center;
+
+    text-align: center;
+
+    padding: 40px 20px;
+}
+
+.notifications-empty-icon {
+    width: 68px;
+    height: 68px;
+
+    border: 2px solid #111;
+    border-radius: 50%;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    font-size: 30px;
+
+    margin-bottom: 18px;
+}
+
+.notifications-empty-state h3 {
+    margin: 0 0 8px;
+
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.notifications-empty-state p {
+    margin: 0;
+
+    max-width: 390px;
+
+    color: #737373;
+
+    font-size: 15px;
+    line-height: 1.5;
+}
+
+/* =========================================
+   POLISHED NOTIFICATION LIST
+========================================= */
+
+.notifications-list {
+    border-top: 1px solid #eeeeee;
+}
+
+
+/* Individual notification */
+
+.notification-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+
+    padding: 18px 22px;
+
+    border-bottom: 1px solid #eeeeee;
+
+    transition:
+        background 0.2s ease,
+        transform 0.2s ease;
+}
+
+.notification-item:last-child {
+    border-bottom: none;
+}
+
+.notification-item:hover {
+    background: #fafafa;
+}
+
+
+/* Unread notification */
+
+.notification-unread {
+    background: #f8f9ff;
+}
+
+.notification-unread:hover {
+    background: #f3f5ff;
+}
+
+
+/* =========================================
+   AVATAR
+========================================= */
+
+.notification-avatar {
+    width: 44px;
+    height: 44px;
+
+    flex-shrink: 0;
+}
+
+.notification-avatar-fallback,
+.notification-avatar-image {
+    width: 44px;
+    height: 44px;
+
+    border-radius: 50%;
+}
+
+.notification-avatar-fallback {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: #111;
+    color: #fff;
+
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.notification-avatar-image {
+    display: block;
+    object-fit: cover;
+}
+
+
+/* =========================================
+   NOTIFICATION TEXT
+========================================= */
+
+.notification-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.notification-message {
+    margin: 0 0 5px;
+
+    color: #222;
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+.notification-message strong {
+    font-weight: 700;
+}
+
+.notification-time {
+    color: #8a8a8a;
+    font-size: 12px;
+}
+
+
+/* =========================================
+   RIGHT SIDE
+========================================= */
+
+.notification-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    flex-shrink: 0;
+}
+
+
+/* Blue unread dot */
+
+.notification-unread-dot {
+    width: 8px;
+    height: 8px;
+
+    border-radius: 50%;
+    background: #4f6df5;
+}
+
+
+/* Read check */
+
+.notification-read-indicator {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 24px;
+    height: 24px;
+
+    color: #777;
+    font-size: 14px;
+}
+
+
+/* Mark read button */
+
+.mark-read-button {
+    padding: 8px 13px;
+
+    border: 1px solid #dedede;
+    border-radius: 8px;
+
+    background: #fff;
+    color: #222;
+
+    font-size: 12px;
+    font-weight: 600;
+
+    cursor: pointer;
+
+    transition:
+        background 0.2s ease,
+        border-color 0.2s ease;
+}
+
+.mark-read-button:hover {
+    background: #f3f3f3;
+    border-color: #cccccc;
+}
+
+/* NOTIFICATIONS */
+
+body.dark-mode .notification-item {
+    border-bottom-color: #303030;
+}
+
+body.dark-mode .notification-item:hover {
+    background: #222222;
+}
+
+body.dark-mode .notification-unread {
+    background: #1c2130;
+}
+
+body.dark-mode .notification-unread:hover {
+    background: #222838;
+}
+
+body.dark-mode .notification-message {
+    color: #eeeeee;
+}
+
+body.dark-mode .notification-time {
+    color: #8e8e8e;
+}
+
+/* =========================================
+   NOTIFICATIONS - DARK DIVIDERS
+========================================= */
+
+body.dark-mode #notifications-view .notifications-card,
+body.dark-mode #notifications-view .notifications-header,
+body.dark-mode #notifications-view .notifications-section,
+body.dark-mode #notifications-view .notification-item {
+    border-color: #2f2f2f !important;
+}
+
+/* Catch notification row divider styles */
+body.dark-mode #notifications-view [class*="notification"] {
+    border-color: #2f2f2f;
+}

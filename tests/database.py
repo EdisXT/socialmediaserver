@@ -1,40 +1,28 @@
-from fastapi.testclient import TestClient
-from app.main import app
-import pytest
-from app.config import settings
-from app.config import settings
-from sqlalchemy import create_engine
-from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy.orm import sessionmaker
-from app.database import get_db
-from app.database import Base
-from alembic import command
+"""Build the pytest target from explicit process variables only."""
+import os
+import re
 
-#SQLALCHEMY_DATABASE_URL = f'postgresql://{settings.database_username}:{settings.database_password}@{settings.database_hostname}:{settings.database_port}/{settings.database_name}'
-SQLALCHEMY_DATABASE_URL = f'postgresql://{settings.database_username}:{settings.database_password}@{settings.database_hostname}:{settings.database_port}/{settings.database_name}_test'
-
-engine = create_engine(SQLALCHEMY_DATABASE_URL)
-
-TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+from sqlalchemy import URL
 
 
-@pytest.fixture()
-def session():
-    Base.metadata.drop_all(bind=engine)
-    Base.metadata.create_all(bind=engine)
-    db = TestingSessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
-
-@pytest.fixture()
-def client(session):
-    def override_get_db():
-    
-      try:
-          yield session
-      finally:
-          session.close()
-    app.dependency_overrides[get_db] = override_get_db
-    yield TestClient(app)
+def test_database_url() -> URL:
+    host = os.getenv("DATABASE_HOSTNAME")
+    port = os.getenv("DATABASE_PORT", "")
+    name = os.getenv("DATABASE_NAME", "")
+    if (
+        host not in {"127.0.0.1", "localhost"}
+        or port not in {"5432", "5433", "55487"}
+        or not re.fullmatch(r"[a-zA-Z_][a-zA-Z0-9_]{0,57}", name)
+        or name.endswith("_test")
+        or not os.getenv("DATABASE_USERNAME")
+        or "DATABASE_PASSWORD" not in os.environ
+    ):
+        raise RuntimeError("Set explicit local test DB variables. See BASELINE.md.")
+    return URL.create(
+        "postgresql",
+        username=os.environ["DATABASE_USERNAME"],
+        password=os.environ["DATABASE_PASSWORD"],
+        host="127.0.0.1",
+        port=int(port),
+        database=f"{name}_test",
+    )

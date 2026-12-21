@@ -1,0 +1,128 @@
+/* ========================================
+   VORTEX PROFESSIONAL APP SHELL
+======================================== */
+
+html {
+    background: #ffffff;
+}
+
+:root {
+    --page: #fafafa;
+    --ink: #111111;
+    --focus: #315db6;
+}
+
+body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font-family:
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        Roboto,
+        Helvetica,
+        Arial,
+        sans-serif;
+}
+
+/* =========================================
+   DARK MODE - GLOBAL
+========================================= */
+
+body.dark-mode {
+    --page: #0f0f0f;
+    --ink: #f5f5f5;
+    --focus: #97bdff;
+}
+
+body.dark-mode .app-main {
+    background: #0f0f0f;
+}
+
+body.dark-mode .sidebar {
+    background: #161616;
+    border-right-color: #2a2a2a;
+}
+
+body.dark-mode .sidebar button,
+body.dark-mode .sidebar-nav-button {
+    color: #e8e8e8;
+}
+
+body.dark-mode .sidebar button:hover,
+body.dark-mode .sidebar-nav-button:hover {
+    background: #252525;
+}
+
+body.dark-mode .sidebar .active {
+    background: #2b2b2b;
+    color: #ffffff;
+}
+
+
+/* HEADERS / TEXT */
+
+body.dark-mode .view-header h2 {
+    color: #ffffff;
+}
+
+body.dark-mode .view-header p {
+    color: #a8a8a8;
+}
+
+
+/* CARDS */
+
+body.dark-mode .profile-main-card,
+body.dark-mode .profile-discovered-section,
+body.dark-mode .profile-edit-card,
+body.dark-mode .notifications-card,
+body.dark-mode .explore-search-card,
+body.dark-mode .profile-trip-card {
+    background: #181818;
+    border-color: #2c2c2c;
+    color: #f5f5f5;
+}
+
+
+/* INPUTS */
+
+body.dark-mode input,
+body.dark-mode textarea,
+body.dark-mode select {
+    background: #202020;
+    color: #f5f5f5;
+    border-color: #383838;
+}
+
+body.dark-mode input::placeholder,
+body.dark-mode textarea::placeholder {
+    color: #858585;
+}
+
+/* INDIVIDUAL SCREEN */
+
+.app-view {
+    width: 100%;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 36px 40px 80px;
+    box-sizing: border-box;
+}
+
+.view-header {
+    margin-bottom: 28px;
+}
+
+.view-header h2 {
+    margin: 0 0 6px;
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+}
+
+.view-header p {
+    margin: 0;
+    color: #737373;
+}

@@ -1,4 +1,5 @@
 from fastapi import FastAPI, Response, status, HTTPException, Depends, APIRouter
+import logging
 from sqlalchemy.orm import Session
 from typing import List
 from .. import models, schemas, utils, oauth2, email_utils
@@ -8,6 +9,8 @@ router = APIRouter(
     prefix="/users",
     tags=['Users']
 )
+
+logger = logging.getLogger(__name__)
 
 
 @router.post('/', status_code=status.HTTP_201_CREATED, response_model=schemas.UserOut)
@@ -49,10 +52,21 @@ def create_user(user: schemas.UserCreate, db: Session = Depends(get_db)):
     )
 
     # Send verification email
-    email_utils.send_verification_email(
-        new_user.email,
-        verification_token
-    )
+    try:
+        email_utils.send_verification_email(
+            new_user.email,
+            verification_token
+        )
+
+    except Exception:
+        # Account was already created successfully.
+        # Log email delivery failure without
+        # incorrectly reporting registration failure.
+
+        logger.exception(
+            "Verification email delivery failed for user id %s",
+            new_user.id
+        )
 
     return new_user
 

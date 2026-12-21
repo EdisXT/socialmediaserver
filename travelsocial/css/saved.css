@@ -1,0 +1,144 @@
+/* =========================================
+   SAVED TRIPS
+========================================= */
+
+.saved-page {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 0 24px 60px;
+}
+
+.saved-header {
+    margin-bottom: 24px;
+}
+
+.saved-header h3 {
+    margin-bottom: 6px;
+}
+
+.saved-header p {
+    margin: 0;
+    color: #777;
+}
+
+#saved-posts-container {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+}
+
+.saved-post-card {
+    overflow: hidden;
+    border: 1px solid #e5e5e5;
+    border-radius: 16px;
+    background: #ffffff;
+}
+
+.saved-post-image-wrapper {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    background: #eeeeee;
+}
+
+.saved-post-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.saved-post-no-image {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    background: #eeeeee;
+    color: #777;
+}
+
+.saved-post-content {
+    padding: 16px;
+}
+
+.saved-post-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 15px;
+}
+
+.saved-post-top h3 {
+    margin: 0 0 5px;
+}
+
+.saved-post-location {
+    margin: 0;
+    color: #777;
+    font-size: 14px;
+}
+
+.saved-post-story {
+    margin: 14px 0 0;
+    line-height: 1.5;
+}
+
+.saved-remove-button {
+    flex-shrink: 0;
+    border: none;
+    background: transparent;
+    font-size: 22px;
+    cursor: pointer;
+}
+
+.saved-empty-state {
+    grid-column: 1 / -1;
+    padding: 60px 20px;
+    text-align: center;
+    border: 1px solid #e5e5e5;
+    border-radius: 16px;
+}
+
+.saved-empty-state h3 {
+    margin-top: 0;
+}
+
+
+/* SAVED - DARK MODE */
+
+body.dark-mode .saved-post-card,
+body.dark-mode .saved-empty-state {
+    background: #181818;
+    border-color: #303030;
+}
+
+body.dark-mode .saved-header p,
+body.dark-mode .saved-post-location {
+    color: #aaaaaa;
+}
+
+body.dark-mode .saved-post-image-wrapper,
+body.dark-mode .saved-post-no-image {
+    background: #222222;
+}
+
+
+/* SAVED - MOBILE */
+
+@media (max-width: 700px) {
+
+    .saved-page {
+        padding: 0 14px 100px;
+    }
+
+    #saved-posts-container {
+        grid-template-columns: 1fr;
+        gap: 18px;
+    }
+
+}
+
+.saved-post-card {
+    cursor: pointer;
+}

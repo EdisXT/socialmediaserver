@@ -71,9 +71,23 @@ jobs:
           username: ${{ secrets.PROD_USERNAME }}
           password: ${{ secrets.PROD_PASSWORD }}
           script: |
-            cd app/src
-            git pull
-            echo ${{ secrets.PROD_PASSWORD }} | sudo -S systemctl restart api
+            set -e
+
+            cd /home/edis/app/src
+
+            git fetch origin main
+            git reset --hard origin/main
+
+            echo "${{ secrets.PROD_PASSWORD }}" | sudo -S rsync -av --delete \
+              travelsocial/ \
+              /var/www/travelsocial/
+
+            echo "${{ secrets.PROD_PASSWORD }}" | sudo -S systemctl restart api
+
+            echo "${{ secrets.PROD_PASSWORD }}" | sudo -S nginx -t
+            echo "${{ secrets.PROD_PASSWORD }}" | sudo -S systemctl reload nginx
+
+            echo "Production deployment complete."
 #log into our ubuntu server
 #cd /app/arc
 #git pull

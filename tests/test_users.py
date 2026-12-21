@@ -73,6 +73,10 @@ def test_login_user(client, test_user):
     user_id = payload.get("user_id")
 
     assert user_id == test_user["id"]
+    assert payload["type"] == "access"
+    assert client.get(
+        "/users/me", headers={"Authorization": f"Bearer {login_res.access_token}"}
+    ).status_code == 200
     assert login_res.token_type == "bearer"
 
 

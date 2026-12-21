@@ -26,7 +26,8 @@ This link expires in 30 minutes.
 """,
     }
 
-    return resend.Emails.send(params)
+    if settings.resend_api_key != "disabled":
+        return resend.Emails.send(params)
 
 
 def send_password_reset_email(email: str, token: str):
@@ -51,4 +52,5 @@ If you did not request a password reset, you can ignore this email.
 """,
     }
 
-    return resend.Emails.send(params)
+    if settings.resend_api_key != "disabled":
+        return resend.Emails.send(params)
