@@ -1,6 +1,6 @@
 import re
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field
+from pydantic import AfterValidator, StringConstraints, BaseModel, ConfigDict, EmailStr, Field
 from datetime import datetime, date
 from typing import Annotated, Optional, List
 
@@ -196,8 +196,15 @@ class NotificationOut(BaseModel):
     }
 
 class MessageCreate(BaseModel):
-    receiver_id: int
-    content: str
+    model_config = ConfigDict(extra="forbid")
+    receiver_id: int = Field(gt=0, le=2**31 - 1, strict=True)
+    content: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000,
+                                             pattern=r"^[^\x00]+$")]
+
+
+class MessageRead(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    through_message_id: int = Field(gt=0, le=2**31 - 1, strict=True)
 
 
 class MessageOut(BaseModel):

@@ -157,3 +157,12 @@ test("production renders Cloudinary directly and never opens Cache Storage or th
     }
     assert.equal(caches.open.mock.callCount(), 0);
 });
+
+test("message sockets use the exact API host with no query or credentials", () => {
+    const { streamUrl } = require("../travelsocial/js/realtime.js");
+    assert.equal(streamUrl("http://localhost:5500"), "ws://127.0.0.1:8000/ws/messages");
+    for (const origin of ["https://emberlylife.net", "https://www.emberlylife.net"]) {
+        assert.equal(streamUrl(origin), "wss://api.emberlylife.net/ws/messages");
+    }
+    assert.throws(() => streamUrl("https://example.invalid"), /Configuration error/);
+});

@@ -1,6 +1,6 @@
-import { request, uploadMedia } from "./api.js?v=03-feed";
-import { photos, postPhoto } from "./components/post-card.js?v=03-feed";
-import { activate, avatar, button, byId, el, imageUrl, setImage, reader, run, submit } from "./utils/dom.js?v=03-feed";
+import { request, uploadMedia } from "./api.js?v=04-live";
+import { photos, postPhoto } from "./components/post-card.js?v=04-live";
+import { activate, avatar, button, byId, el, imageUrl, setImage, reader, run, submit } from "./utils/dom.js?v=04-live";
 
 export function initModal() {
     const modal = byId("profile-post-modal");

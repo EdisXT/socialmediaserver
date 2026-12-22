@@ -1,6 +1,8 @@
 // Loaded by browser_smoke.py in an isolated profile, before the single app entry.
 (() => {
     const width = Number(document.currentScript.dataset.width);
+    // Exercise the disconnected REST fallback. Live browser tests use real sockets.
+    window.WebSocket = undefined;
     const local = window.fetch.bind(window);
     const calls = [];
     const unsafe = 'traveler <img src=x onerror="window.injected=1">';

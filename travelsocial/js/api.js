@@ -1,5 +1,5 @@
-import { apiOrigin, localMode } from "./config.js?v=03-feed";
-import { storeLocal } from "./local-media.js?v=03-feed";
+import { apiOrigin, localMode } from "./config.js?v=04-live";
+import { storeLocal } from "./local-media.js?v=04-live";
 
 export const session = {
     get token() { return localStorage.getItem("token"); },
@@ -7,7 +7,12 @@ export const session = {
         localStorage.setItem("token", token);
         location.reload();
     },
+    expire() {
+        sessionStorage.setItem("session-expired", "1");
+        session.logout();
+    },
     logout() {
+        window.dispatchEvent(new Event("vortex-logout"));
         localStorage.removeItem("token");
         location.reload();
     }
@@ -21,7 +26,7 @@ export class ApiError extends Error {
     }
 }
 
-export async function request(path, { method = "GET", body, anonymous = false, signal } = {}) {
+export async function request(path, { method = "GET", body, anonymous = false, signal, expectedStatus } = {}) {
     const headers = {};
     if (!anonymous) {
         if (!session.token) throw new ApiError(401, "Please sign in.");
@@ -34,14 +39,15 @@ export async function request(path, { method = "GET", body, anonymous = false, s
     const response = await fetch(apiOrigin(location.origin) + path, {
         method, body, headers, signal, redirect: "error"
     });
-    if (response.status === 204) return null;
+    if (response.status === 204 && !expectedStatus) return null;
     const data = await response.json().catch(() => { throw new ApiError(response.status); });
     if (!response.ok) {
         if (!anonymous && response.status === 401 && headers.Authorization === "Bearer " + session.token) {
-            session.logout();
+            session.expire();
         }
         throw new ApiError(response.status, data?.detail);
     }
+    if (expectedStatus && response.status !== expectedStatus) throw new Error("Unexpected response");
     return data;
 }
 

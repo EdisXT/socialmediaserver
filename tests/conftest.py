@@ -1,3 +1,5 @@
+from contextlib import nullcontext
+import asyncio
 from uuid import uuid4
 
 import pytest
@@ -47,7 +49,16 @@ def mock_mail(monkeypatch):
 
 
 @pytest.fixture()
-def client(session):
+def client(session, monkeypatch):
+    # Rollback fixtures have no committed notifications. Never start the real
+    # listener against ambient settings or open a non-test socket auth session.
+    async def isolated_listener(hub):
+        hub.ready = True
+        await asyncio.Event().wait()
+
+    monkeypatch.setattr("app.main.listen", isolated_listener)
+    monkeypatch.setattr("app.routers.realtime.SessionLocal", lambda: nullcontext(session))
+
     def override_get_db():
         yield session
 

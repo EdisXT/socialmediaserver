@@ -1,4 +1,4 @@
-import { localKey, localPhotoPrefix, readLocal } from "../local-media.js?v=03-feed";
+import { localKey, localPhotoPrefix, readLocal } from "../local-media.js?v=04-live";
 
 export const byId = id => document.getElementById(id);
 

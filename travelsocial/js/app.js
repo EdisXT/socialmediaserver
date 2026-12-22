@@ -1,15 +1,15 @@
-import { apiOrigin } from "./config.js?v=03-feed";
-import { session } from "./api.js?v=03-feed";
-import { initAuth } from "./auth.js?v=03-feed";
-import { initNavigation } from "./navigation.js?v=03-feed";
-import { initFeed } from "./feed.js?v=03-feed";
-import { initExplore } from "./explore.js?v=03-feed";
-import { initPosts } from "./posts.js?v=03-feed";
-import { initProfiles, initModal } from "./profiles.js?v=03-feed";
-import { initNotifications } from "./notifications.js?v=03-feed";
-import { initMessages } from "./messages.js?v=03-feed";
-import { initSaved } from "./saved.js?v=03-feed";
-import { byId } from "./utils/dom.js?v=03-feed";
+import { apiOrigin } from "./config.js?v=04-live";
+import { session } from "./api.js?v=04-live";
+import { initAuth } from "./auth.js?v=04-live";
+import { initNavigation } from "./navigation.js?v=04-live";
+import { initFeed } from "./feed.js?v=04-live";
+import { initExplore } from "./explore.js?v=04-live";
+import { initPosts } from "./posts.js?v=04-live";
+import { initProfiles, initModal } from "./profiles.js?v=04-live";
+import { initNotifications } from "./notifications.js?v=04-live";
+import { initMessages } from "./messages.js?v=04-live";
+import { initSaved } from "./saved.js?v=04-live";
+import { byId } from "./utils/dom.js?v=04-live";
 
 const views = ["home", "explore", "messages", "notifications", "profile", "saved", "create", "auth"];
 
@@ -60,8 +60,8 @@ export async function start() {
         routes.home = initFeed(navigate);
         routes.profile = initProfiles(navigate, open, routes.home.setFollowing);
         routes.saved = initSaved(open);
-        routes.messages = initMessages(navigate);
         routes.notifications = initNotifications();
+        routes.messages = initMessages(navigate, routes.notifications.refreshCount);
     }
     show = initNavigation(routes, signedIn);
     startup.remove();

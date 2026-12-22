@@ -525,7 +525,9 @@
     background: #fff;
 }
 
-.message-composer input {
+.message-composer textarea {
+    resize: none;
+    margin: 0;
     flex: 1;
 
     min-width: 0;
@@ -533,7 +535,7 @@
 
     box-sizing: border-box;
 
-    padding: 0 18px;
+    padding: 11px 18px;
 
     border: 1px solid #dddddd;
     border-radius: 24px;
@@ -543,7 +545,7 @@
     outline: none;
 }
 
-.message-composer input:focus {
+.message-composer textarea:focus {
     border-color: #999;
 }
 
@@ -576,27 +578,6 @@
 
     .messages-layout {
         grid-template-columns: 280px minmax(0, 1fr);
-    }
-
-}
-
-@media (max-width: 700px) {
-
-    .messages-layout {
-        grid-template-columns: 1fr;
-        height: auto;
-        min-height: 650px;
-    }
-
-    .conversations-panel {
-        border-right: none;
-        border-bottom: 1px solid #e5e5e5;
-
-        max-height: 300px;
-    }
-
-    .conversation-panel {
-        min-height: 500px;
     }
 
 }
@@ -874,7 +855,9 @@ body.dark-mode #messages-view [class*="input"] {
     /* Messages becomes one screen at a time */
 
     #messages-view .messages-layout {
-        display: block;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr);
+        height: clamp(320px, calc(100dvh - 220px), 680px);
         width: 100%;
         min-width: 0;
     }
@@ -883,7 +866,7 @@ body.dark-mode #messages-view [class*="input"] {
     /* Conversation list takes entire screen */
 
     #messages-view .conversations-panel {
-        display: block;
+        min-height: 0;
         width: 100%;
         min-width: 0;
         border-right: none;
@@ -1123,14 +1106,14 @@ body.dark-mode #messages-view .message-composer {
     border-color: #303030;
 }
 
-body.dark-mode #messages-view .message-composer input {
+body.dark-mode #messages-view .message-composer textarea {
     background: #222222;
     color: #f5f5f5;
     border-color: #3a3a3a;
 }
 
 body.dark-mode #messages-view
-.message-composer input::placeholder {
+.message-composer textarea::placeholder {
     color: #888888;
 }
 
@@ -1138,3 +1121,9 @@ body.dark-mode #messages-view .message-composer button {
     background: #f5f5f5;
     color: #111111;
 }
+
+#live-status:empty { display: none; }
+#messages-view .message-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+#messages-view .message-composer textarea { min-height: 44px; }
+#messages-view .message-composer button:disabled { opacity: .55; cursor: default; }
+#messages-container { overflow-anchor: none; }

@@ -54,7 +54,7 @@ Users can:
 * Follow and unfollow users
 * See your own and followed posts first, with recommendations when Home is sparse
 * Explore travel posts
-* Send direct messages
+* Exchange live direct messages across devices
 * View conversation history
 * Receive notifications
 * Track unread notifications
@@ -173,6 +173,10 @@ The API handles request validation using Pydantic schemas and communicates with 
 
 FastAPI also provides interactive API documentation while the application is running.
 
+### Live direct messaging
+
+Send messages over REST and receive private change events over one authenticated WebSocket per tab. Each worker listens to PostgreSQL for committed changes. A reconnect restores the inbox and open conversation from stored history. See [architecture, local tests, manual verification and deployment gates](docs/live-messaging.md).
+
 ### Home and Explore
 
 Home loads `GET /posts/feed` first. It includes your own posts (including unpublished ones) and published posts from people you follow, newest first with descending ID as the tie-break. With fewer than ten posts on the first page, Home requests `GET /posts/recommended`. This separate section shows published posts by other authors you do not follow. There are no automatic follows or generated posts.
@@ -183,7 +187,7 @@ Each section has its own offset and retry. Ranking may change between requests a
 
 Explore loads the newest results once on first open. Submit the form to search, change sort order or refresh results. Both `GET /posts/` (including profile and search results) and `GET /posts/explore` use the same publication rule as Home and include the viewer’s own unpublished posts. The separate Explore endpoint now returns the full typed wrapper.
 
-**Before release** review draft access separately. Direct post, bookmark, image, comment and tag reads still lack a consistent publication check. Likes, comments and bookmarks can target unpublished posts. Tag attachment and removal also lack post ownership checks. This change limits feed and discovery visibility only.
+**Mandatory production release blockers.** Fix and regression-test draft visibility and tag ownership before release. Direct post, bookmark, image, comment and tag reads still lack a consistent publication check. Likes, comments and bookmarks can target unpublished posts. Tag attachment and removal also lack post ownership checks. This change limits feed and discovery visibility only.
 
 ### Post API compatibility
 
@@ -322,7 +326,7 @@ curl --head http://127.0.0.1:5500/views/missing.html
 | js/posts.js | Composer, local previews, compression, image and tag attachment, editing and deletion |
 | js/explore.js | First-open discovery, trip search, sort and traveler search |
 | js/profiles.js | Own and traveler profiles, edit and avatar controls, follows, trips, modal and handoff to Messages |
-| js/messages.js | Inbox, search, selection, REST history and send, unread divider, mobile back and profile link |
+| js/messages.js, js/realtime.js | Live connection, inbox and history reconciliation, acknowledgement, send, mobile back and profile link |
 | js/notifications.js, js/saved.js | Notification count/list/read controls and bookmarked trip refresh/removal |
 | js/utils/dom.js | Safe nodes and image URLs, keyboard activation, pending write locks and cancellation of stale reads |
 | css/base.css, css/components.css, css/navigation.css | Theme variables and typography, shared controls and focus, shell and mobile layout |
@@ -584,7 +588,6 @@ Vortex is an ongoing project. Areas that can be expanded include:
 
 * Additional automated test coverage
 * Improved frontend responsiveness and design
-* Real-time messaging
 * More advanced travel discovery and recommendation features
 * Improved search
 * Application monitoring

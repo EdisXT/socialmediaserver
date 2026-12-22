@@ -1,5 +1,5 @@
-import { request } from "./api.js?v=03-feed";
-import { button, byId, el, picture, reader, run } from "./utils/dom.js?v=03-feed";
+import { request } from "./api.js?v=04-live";
+import { button, byId, el, picture, reader, run } from "./utils/dom.js?v=04-live";
 
 const verbs = new Map([
     ["follow", "followed you"], ["like", "liked your post"],
@@ -59,5 +59,5 @@ export function initNotifications() {
     all.onclick = () => mark(all, "read-all");
     refreshCount();
     setInterval(() => { if (!document.hidden) refreshCount(); }, 10000);
-    return { enter: refresh, leave: reads.cancel };
+    return { enter: refresh, leave: reads.cancel, refreshCount };
 }

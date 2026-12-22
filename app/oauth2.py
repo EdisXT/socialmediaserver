@@ -102,7 +102,7 @@ def verify_email_verification_token(token: str):
         return None
 
 
-def verify_access_token(token: str, credentials_exception: HTTPException) -> schemas.TokenData:
+def access_claims(token: str, credentials_exception: HTTPException) -> tuple[int, int]:
     try:
         payload = jwt.decode(
             token, SECRET_KEY, algorithms=[ALGORITHM], options={"require_exp": True}
@@ -123,6 +123,11 @@ def verify_access_token(token: str, credentials_exception: HTTPException) -> sch
         raise credentials_exception
     if type(payload["exp"]) is not int or payload["exp"] <= time():
         raise credentials_exception
+    return user_id, payload["exp"]
+
+
+def verify_access_token(token: str, credentials_exception: HTTPException) -> schemas.TokenData:
+    user_id, _ = access_claims(token, credentials_exception)
     return schemas.TokenData(id=user_id)
 
 

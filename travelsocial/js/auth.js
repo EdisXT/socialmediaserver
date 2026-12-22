@@ -1,10 +1,14 @@
-import { request, session } from "./api.js?v=03-feed";
-import { byId, run, submit } from "./utils/dom.js?v=03-feed";
+import { request, session } from "./api.js?v=04-live";
+import { byId, run, submit } from "./utils/dom.js?v=04-live";
 
 const send = (path, body) => request(path, { method: "POST", anonymous: true, body });
 
 export function initAuth() {
     const message = byId("login-message");
+    if (sessionStorage.getItem("session-expired")) {
+        sessionStorage.removeItem("session-expired");
+        message.textContent = "Your session expired. Please sign in again.";
+    }
     const resend = byId("resend-verification-button");
     const email = byId("email");
     const registration = byId("register-form");

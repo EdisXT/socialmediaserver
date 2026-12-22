@@ -1,29 +1,32 @@
-from fastapi import FastAPI, Depends, status
+import asyncio
+from contextlib import asynccontextmanager, suppress
+
+from fastapi import FastAPI, status
 from fastapi.middleware.cors import CORSMiddleware
-from . import models
-from .database import engine, get_db
-from .routers import post, user, auth, vote, comment, bookmark, tag, notification, message
-from .config import settings
+
+from .realtime.hub import Hub
+from .realtime.postgres_listener import listen
+from .routers import auth, bookmark, comment, message, notification, post, realtime, tag, user, vote
 
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    app.state.hub = Hub()
+    task = asyncio.create_task(listen(app.state.hub))
+    try:
+        yield
+    finally:
+        task.cancel()
+        with suppress(asyncio.CancelledError):
+            await task
 
 
-#models.Base.metadata.create_all(bind=engine)
-
-
-
-app = FastAPI()
-
-origins = [
-    "https://emberlylife.net",
-    "https://www.emberlylife.net",
-    "http://127.0.0.1:5500",
-    "http://localhost:5500",
-]
+app = FastAPI(lifespan=lifespan)
+app.include_router(realtime.router)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins,
+    allow_origins=sorted(realtime.ORIGINS),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
