@@ -1,20 +1,20 @@
-import { apiOrigin } from "./config.js";
-import { session } from "./api.js";
-import { initAuth } from "./auth.js";
-import { initNavigation } from "./navigation.js";
-import { initFeed } from "./feed.js";
-import { initExplore } from "./explore.js";
-import { initPosts } from "./posts.js";
-import { initProfiles, initModal } from "./profiles.js";
-import { initNotifications } from "./notifications.js";
-import { initMessages } from "./messages.js";
-import { initSaved } from "./saved.js";
-import { button, byId } from "./utils/dom.js";
+import { apiOrigin } from "./config.js?v=02-media";
+import { session } from "./api.js?v=02-media";
+import { initAuth } from "./auth.js?v=02-media";
+import { initNavigation } from "./navigation.js?v=02-media";
+import { initFeed } from "./feed.js?v=02-media";
+import { initExplore } from "./explore.js?v=02-media";
+import { initPosts } from "./posts.js?v=02-media";
+import { initProfiles, initModal } from "./profiles.js?v=02-media";
+import { initNotifications } from "./notifications.js?v=02-media";
+import { initMessages } from "./messages.js?v=02-media";
+import { initSaved } from "./saved.js?v=02-media";
+import { byId } from "./utils/dom.js?v=02-media";
 
 const views = ["home", "explore", "messages", "notifications", "profile", "saved", "create", "auth"];
 
 async function fragment(name) {
-    const response = await fetch("./views/" + name + ".html", { mode: "same-origin", redirect: "error" });
+    const response = await fetch("./views/" + name + ".html", { mode: "same-origin", redirect: "error", cache: "no-cache" });
     if (!response.ok) throw new Error("Missing view");
     // Only these bundled, same-origin documents are parsed as markup.
     const parsed = new DOMParser().parseFromString(await response.text(), "text/html");
@@ -27,7 +27,7 @@ async function fragment(name) {
     return root;
 }
 
-async function start() {
+export async function start() {
     const startup = byId("startup");
     try {
         apiOrigin(location.origin);
@@ -66,11 +66,3 @@ async function start() {
     show = initNavigation(routes, signedIn);
     startup.remove();
 }
-
-start().catch(() => {
-    const error = document.createElement("p");
-    error.role = "alert";
-    error.textContent = "Vortex could not load. Check your connection and try again. ";
-    error.append(button("", "Reload", () => location.reload()));
-    document.body.replaceChildren(error);
-});

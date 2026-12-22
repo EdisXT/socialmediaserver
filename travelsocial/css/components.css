@@ -102,3 +102,23 @@ button:focus-visible, [role="button"]:focus-visible {
 [role="button"] { cursor: pointer; }
 .action-status:not(:empty), #startup { padding: 1rem; }
 .action-status, .app-view { overflow-wrap: anywhere; }
+
+.local-photo-missing {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    height: 100%;
+    padding: 16px;
+    background: #252525;
+    color: #eee;
+    font-size: 14px;
+    text-align: center;
+}
+.carousel-image-container .local-photo-missing,
+#profile-post-modal-media .local-photo-missing { padding-inline: 60px; }
+#explore-results .local-photo-missing { height: auto; min-height: 144px; }
+.local-photo-missing button { color: #171717; background: #fafafa; }

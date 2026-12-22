@@ -20,7 +20,7 @@ for (const host of ["localhost", "127.0.0.1"]) {
         global.location = new URL("http://" + host + ":5500");
         assert.equal(apiOrigin(location.origin), "http://127.0.0.1:8000");
         assert.equal(session.token, "synthetic");
-        await assert.rejects(uploadMedia({}), /disabled locally/);
+        await assert.rejects(uploadMedia({}), /Choose a JPEG/);
     });
 }
 
@@ -40,7 +40,8 @@ test("unsupported origins fail closed", () => {
 test("one module entry and complete, script-free views with unique IDs", () => {
     const shell = read("index.html");
     assert.equal(shell.match(/<script/g).length, 1);
-    assert.match(shell, /<script type="module" src="js\/app.js">/);
+    const entry = shell.match(/<script type="module" src="js\/bootstrap\.js(\?v=[\w-]+)">/);
+    assert.ok(entry, "Versioned module entry required");
     const views = readdirSync(join(root, "views")).filter(name => name.endsWith(".html"));
     assert.equal(views.length, 9);
     const markup = views.map(name => read("views/" + name)).join("\n");
@@ -50,6 +51,9 @@ test("one module entry and complete, script-free views with unique IDs", () => {
     const modules = readdirSync(join(root, "js"), { recursive: true }).filter(name => name.endsWith(".js"));
     for (const name of modules) {
         const source = read("js/" + name);
+        for (const [, specifier] of source.matchAll(/(?:from |import\()["'](\.[^"']+)["']/g)) {
+            assert.ok(specifier.endsWith(entry[1]), name + " has stale dependency " + specifier);
+        }
         assert.doesNotMatch(source, /innerHTML|outerHTML|insertAdjacentHTML|document\.write/);
         if (name !== "config.js") assert.doesNotMatch(source, /api\.emberlylife\.net/);
         for (const [, id] of source.matchAll(/byId\("([^"]+)"\)/g)) assert.ok(ids.includes(id), id);
@@ -78,4 +82,78 @@ test("media ignores unsafe, remote local-test and duplicate URLs", () => {
     const url = "/images/auth-background.jpg";
     assert.deepEqual(photos({ images: [{ image_url: url }], image_url: url }), [location.origin + url]);
     assert.deepEqual(photos({ image_url: url }), [location.origin + url]);
+});
+
+test("post views and scripts have no retired metadata controls or bindings", () => {
+    for (const folder of ["js", "views", "css"]) {
+        for (const file of readdirSync(join(root, folder), { recursive: true })) {
+            if (!/\.(js|html|css)$/.test(file)) continue;
+            const source = read(folder + "/" + file);
+            assert.doesNotMatch(source,
+                /(?:post|explore)-(?:country|city|start-date|end-date)|post-(?:modal-)?location|\b(?:start_date|end_date)\b/, file);
+        }
+    }
+    assert.match(read("views/profile.html"), /id="edit-home-country"/);
+});
+
+test("legacy Cloudinary photos resolve only to offline copies locally", () => {
+    const path = "/x1x2g1sa/image/upload/v123/archive.jpg";
+    const url = "https://res.cloudinary.com" + path;
+    const key = "/__vortex_photos__/mirror" + path;
+    assert.deepEqual(photos({ image_url: url, images: [{ image_url: url }] }), [key]);
+    assert.equal(imageUrl(key), key);
+    assert.equal(imageUrl("https://example.com/seed.jpg"), "/__vortex_photos__/example/seed.jpg");
+    for (const invalid of ["http://res.cloudinary.com" + path, "https://res.cloudinary.com.invalid" + path,
+        "https://user@res.cloudinary.com" + path, url + ".svg", url.replace("x1x2g1sa", "other")]) {
+        assert.equal(imageUrl(invalid), null);
+    }
+});
+
+test("live HTTPS sites keep HTTPS images and multipart uploads with mocked transport", async t => {
+    const previous = location;
+    t.after(() => { global.location = previous; });
+    global.location = new URL("https://emberlylife.net");
+    const photo = "https://res.cloudinary.com/x1x2g1sa/image/upload/v123/archive.jpg";
+    t.mock.method(global, "fetch", async (url, options) => {
+        assert.equal(url, "https://api.cloudinary.com/v1_1/x1x2g1sa/image/upload");
+        assert.equal(options.method, "POST");
+        assert.ok(options.body.get("file") instanceof Blob);
+        assert.ok(options.body.has("upload_preset"));
+        return Response.json({ secure_url: photo });
+    });
+    assert.equal(await uploadMedia(new Blob(["image"])), photo);
+    assert.equal(imageUrl(photo), photo);
+    assert.equal(imageUrl("/__vortex_photos__/test"), null);
+    assert.equal(imageUrl("http://example.invalid/photo.jpg"), null);
+});
+
+test("production renders Cloudinary directly and never opens Cache Storage or the local picker", async t => {
+    const { postPhoto } = require("../travelsocial/js/components/post-card.js");
+    const { readLocal, storeLocal } = require("../travelsocial/js/local-media.js");
+    const previous = location;
+    t.after(() => {
+        global.location = previous;
+        delete global.document;
+        delete global.caches;
+    });
+    const key = "/__vortex_photos__/12345678-1234-4123-8123-123456789abc";
+    const photo = "https://res.cloudinary.com/x1x2g1sa/image/upload/v123/archive.jpg";
+    global.caches = { open: t.mock.fn(() => assert.fail("Cache Storage must stay unused")) };
+    global.document = { createElement(tag) {
+        assert.equal(tag, "img");
+        return { append() {}, removeAttribute() {}, replaceWith(value) { assert.equal(value, "No photo"); } };
+    } };
+    t.mock.method(global, "fetch", async () => Response.json({ secure_url: "https://example.invalid" + key }));
+    for (const origin of ["https://emberlylife.net", "https://www.emberlylife.net"]) {
+        global.location = new URL(origin);
+        const img = postPhoto(photo, "Archive");
+        assert.equal(img.src, photo);
+        img.onerror();
+        assert.equal(postPhoto(key, "Offline"), "No photo");
+        assert.deepEqual(photos({ image_url: key, images: [{ image_url: photo }] }), [photo]);
+        assert.equal(await readLocal(key), null);
+        await assert.rejects(storeLocal({}, key), /Local photos unavailable/);
+        await assert.rejects(uploadMedia(new Blob(["test"])), /Invalid upload/);
+    }
+    assert.equal(caches.open.mock.callCount(), 0);
 });

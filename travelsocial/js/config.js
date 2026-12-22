@@ -11,6 +11,6 @@ export function apiOrigin(origin) {
     }
 }
 
-export function uploadsEnabled() {
-    return apiOrigin(location.origin) === "https://api.emberlylife.net";
+export function localMode() {
+    return apiOrigin(location.origin) === "http://127.0.0.1:8000";
 }

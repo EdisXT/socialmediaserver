@@ -1,12 +1,43 @@
-import { post, request } from "../api.js";
-import { activate, button, el, imageUrl, picture, reader, run, submit } from "../utils/dom.js";
+import { localMode } from "../config.js?v=02-media";
+import { localPhotoPrefix, storeLocal } from "../local-media.js?v=02-media";
+import { post, request } from "../api.js?v=02-media";
+import { activate, button, el, imageUrl, picture, reader, run, submit } from "../utils/dom.js?v=02-media";
 
 export function photos(item) {
     const urls = [...(item.images || []).map(image => image.image_url), ...(item.image_urls || []), item.image_url];
     return [...new Set(urls.map(imageUrl).filter(Boolean))];
 }
 
-export const place = item => [item.city, item.country].filter(Boolean).join(", ");
+// A missing development copy is different from a post with no photo.
+// Linking a file writes only to this browser, never to the post or the CDN.
+export function postPhoto(url, title, className = "", thumbnail = false) {
+    if (!localMode() || !url?.startsWith(localPhotoPrefix)) return picture(url, title, className);
+    return picture(url, title, className, () => {
+        const panel = el("div", "local-photo-missing");
+        const message = el("span", "", "Photo unavailable locally");
+        panel.append(message);
+        if (thumbnail) panel.append(el("small", "", "Open to select a local copy"));
+        else {
+            const picker = el("input");
+            picker.type = "file";
+            picker.hidden = true;
+            picker.accept = "image/jpeg,image/png,image/webp,image/gif,image/avif";
+            const choose = button("", "Use local copy", () => picker.click());
+            picker.onchange = () => run(choose, message, async () => {
+                const file = picker.files[0];
+                if (!file) return;
+                await storeLocal(file, url);
+                for (const node of document.querySelectorAll("[data-local-photo]")) {
+                    if (node.dataset.localPhoto === url) node.showCopy();
+                }
+            });
+            panel.append(picker, choose);
+        }
+        panel.dataset.localPhoto = url;
+        panel.showCopy = () => panel.replaceWith(postPhoto(url, title, className, thumbnail));
+        return panel;
+    });
+}
 
 export function profileLink(user, navigate, className = "") {
     const link = button("view-profile-button " + className, user.username || "User",
@@ -18,11 +49,11 @@ export function profileLink(user, navigate, className = "") {
 function carousel(item, urls) {
     const frame = el("div", "carousel-image-container");
     const counter = el("div", "carousel-counter");
-    frame.append(picture(urls[0], item.title, "carousel-image"));
+    frame.append(postPhoto(urls[0], item.title, "carousel-image"));
     let index = 0;
     function move(step) {
         index = (index + step + urls.length) % urls.length;
-        frame.firstChild.replaceWith(picture(urls[index], item.title, "carousel-image"));
+        frame.firstChild.replaceWith(postPhoto(urls[index], item.title, "carousel-image"));
         counter.textContent = (index + 1) + " / " + urls.length;
     }
     if (urls.length > 1) {
@@ -86,8 +117,7 @@ function comments(item, count, context, status) {
 function feedCard(card, item, urls, data, author, context) {
     const header = el("div", "post-header", el("div", "post-user",
         el("div", "post-avatar", (author.username || "U")[0].toUpperCase()),
-        el("div", "post-user-info", profileLink(author, context.navigate, "post-username"),
-            place(item) && el("span", "post-location", place(item)))));
+        el("div", "post-user-info", profileLink(author, context.navigate, "post-username"))));
     const status = el("div", "action-status");
     status.role = "status";
     if (context.viewer === author.id) {
@@ -148,7 +178,6 @@ export function postCard(data, context) {
     const item = data.Post ?? data;
     const urls = photos(item);
     const title = item.title || "Untitled trip";
-    const location = place(item);
     const card = el("article");
     card.dataset.postId = item.id;
     if (context.kind === "feed") {
@@ -161,16 +190,15 @@ export function postCard(data, context) {
             event.stopPropagation();
             run(remove, status, () => context.remove(item.id));
         }, "Remove bookmark");
-        card.append(urls.length ? el("div", "saved-post-image-wrapper", picture(urls[0], title, "saved-post-image"))
+        card.append(urls.length ? el("div", "saved-post-image-wrapper", postPhoto(urls[0], title, "saved-post-image", true))
             : el("div", "saved-post-no-image", "No photo"),
-            el("div", "saved-post-content", el("div", "saved-post-top", el("div", "",
-                el("h3", "", title), location && el("p", "saved-post-location", location)), remove),
+            el("div", "saved-post-content", el("div", "saved-post-top", el("h3", "", title), remove),
                 el("p", "saved-post-story", item.content), status));
         activate(card, () => context.open(item.id));
     } else {
         card.append(profileLink(item.owner, context.navigate), el("h3", "", title),
-            urls.length ? picture(urls[0], title, "explore-photo") : null,
-            el("p", "", location), el("p", "", item.content),
+            urls.length ? postPhoto(urls[0], title, "explore-photo") : null,
+            el("p", "", item.content),
             item.trip_type && el("p", "", "Trip type: " + item.trip_type),
             el("p", "", data.votes + " likes"), el("p", "", data.comments_count + " comments"));
     }

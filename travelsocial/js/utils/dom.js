@@ -1,3 +1,5 @@
+import { localKey, localPhotoPrefix, readLocal } from "../local-media.js?v=02-media";
+
 export const byId = id => document.getElementById(id);
 
 export function el(tag, className = "", ...children) {
@@ -20,6 +22,9 @@ export function imageUrl(value) {
     try {
         const url = new URL(value, location.origin);
         if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return null;
+        const key = localKey(url);
+        if (key) return key;
+        if (url.pathname.startsWith(localPhotoPrefix)) return null;
         if (url.origin === location.origin || (url.protocol === "https:" && location.protocol === "https:")) {
             return url.href;
         }
@@ -29,13 +34,43 @@ export function imageUrl(value) {
     return null;
 }
 
+// A profile preview may change before a local read finishes.
+const pending = new WeakMap();
+
+export function setImage(img, src, missing) {
+    pending.get(img)?.release?.();
+    const generation = {};
+    pending.set(img, generation);
+    img.onload = null;
+    img.removeAttribute("src");
+    img.onerror = missing;
+    if (!src) return;
+    if (!src.startsWith(localPhotoPrefix)) {
+        img.src = src;
+        return;
+    }
+    readLocal(src).then(file => {
+        if (pending.get(img) !== generation) return;
+        if (!file) return missing();
+        const blob = URL.createObjectURL(file);
+        generation.release = () => {
+            URL.revokeObjectURL(blob);
+            generation.release = null;
+        };
+        img.onload = generation.release;
+        img.onerror = () => { generation.release?.(); missing(); };
+        img.src = blob;
+    }).catch(() => {
+        if (pending.get(img) === generation) missing();
+    });
+}
+
 export function picture(url, alt, className = "", fallback = "No photo") {
     const src = imageUrl(url);
     if (!src) return fallback;
     const img = el("img", className);
     img.alt = alt || "Photo";
-    img.addEventListener("error", () => img.replaceWith(fallback), { once: true });
-    img.src = src;
+    setImage(img, src, () => img.replaceWith(typeof fallback === "function" ? fallback() : fallback));
     return img;
 }
 

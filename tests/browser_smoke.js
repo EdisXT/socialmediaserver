@@ -11,29 +11,40 @@
         finished = true;
         local("/__result", { method: "POST", body: result });
     }
+    window.addEventListener("securitypolicyviolation", () => finish("Unexpected external resource"));
     window.onerror = (message, file, line) => finish("Browser error " + file.split("?")[0] + ":" + line);
     window.onunhandledrejection = () => finish("Unhandled rejection");
     console.error = () => finish("Console error");
     window.fetch = async (url, options = {}) => {
         const { origin, pathname, search } = new URL(url, location.href);
         if (origin === location.origin) {
-            if (!sessionStorage.phase && pathname === "/views/home.html") return new Response("", { status: 503 });
+            if (sessionStorage.phase === "fragment" && pathname === "/views/home.html") return new Response("", { status: 503 });
             return local(url, options);
-        }
-        if (origin === "https://api.cloudinary.com" && window.mockUploads) {
-            assert(options.body.get("file") instanceof File && options.body.has("upload_preset"), "upload payload");
-            calls.push("upload");
-            return Response.json({ secure_url: "https://example.invalid/photo" + calls.length });
         }
         assert(origin === "http://127.0.0.1:8000", "API escaped loopback");
         calls.push(options.method + " " + pathname);
+        if ((options.method === "POST" && pathname === "/posts/") ||
+            (options.method === "PUT" && pathname.startsWith("/posts/"))) {
+            const payload = JSON.parse(options.body);
+            if (options.method === "PUT") {
+                assert(Object.keys(payload).sort().join(",") === "content,title", "Edit rewrites untouched fields");
+            }
+            for (const key of ["country", "city", "start_date", "end_date"]) {
+                assert(!(key in payload), "Retired field sent: " + key);
+            }
+        }
         if (search === "?query=error") return Response.json({ detail: unsafe }, { status: 400 });
         const response = await local("/__api" + pathname + search, options);
-        if (pathname === "/posts/feed" && response.ok) {
+        if (options.method === "GET" && response.ok &&
+            (pathname.startsWith("/posts/") || pathname === "/bookmarks/")) {
             const rows = await response.json();
-            for (const { Post } of rows) {
-                Post.images.forEach((image, i) => { image.image_url = "/images/auth-background.jpg?" + i; });
-                Post.image_url = "javascript:alert(1)";
+            for (const row of Array.isArray(rows) ? rows : [rows]) {
+                const item = row.Post ?? row;
+                item.images?.push({ image_url: 'javascript:alert(1)" onerror="window.injected=1' });
+                item.country = "Hidden historic country";
+                item.city = "Hidden historic city";
+                item.start_date = "2005-01-01";
+                item.end_date = "2005-01-02";
             }
             return Response.json(rows);
         }
@@ -50,23 +61,28 @@
             if (node && condition(node)) return node;
             await new Promise(resolve => setTimeout(resolve, 25));
         }
-        throw new Error("Timeout " + selector);
+        throw new Error("Timeout " + selector + " after " + calls.at(-1));
     }
     const contains = (selector, value) => wait(selector, node => node.textContent.includes(value));
+    const loaded = (selector, width = 32) => wait(selector, img =>
+        img.complete && img.naturalWidth === width && img.src.startsWith("blob:"));
     function files(selector, number) {
         const data = new DataTransfer();
         const canvas = document.createElement("canvas");
-        const bytes = Uint8Array.from(atob(canvas.toDataURL().split(",")[1]), c => c.charCodeAt(0));
-        for (let i = 0; i < number; i++) data.items.add(new File([bytes], i + ".png", { type: "image/png" }));
+        for (let i = 0; i < number; i++) {
+            canvas.width = 32 + i;
+            const bytes = Uint8Array.from(atob(canvas.toDataURL().split(",")[1]), c => c.charCodeAt(0));
+            data.items.add(new File([bytes], i + ".png", { type: "image/png" }));
+        }
         $(selector).files = data.files;
         $(selector).dispatchEvent(new Event("change"));
     }
     const go = name => click('.sidebar [data-view="' + name + '"]');
     async function check() {
-        if (!sessionStorage.phase) {
+        if (!sessionStorage.phase || sessionStorage.phase === "fragment") {
             await wait('[role="alert"] button');
             assert(!$(".app-view") && !calls.length, "Partial initialization");
-            sessionStorage.phase = "auth";
+            sessionStorage.phase = sessionStorage.phase ? "auth" : "fragment";
             click('[role="alert"] button');
             return;
         }
@@ -100,34 +116,41 @@
             submit("#login-form");
             return;
         }
-        await contains("#feed", "No posts");
-        assert(!count("GET /messages/conversations"), "Hidden inbox fetch");
-        click("#theme-toggle-button");
-        assert(document.body.classList.contains("dark-mode"), "Dark mode");
-        go("create");
-        fill("#post-title", unsafe);
-        fill("#post-content", unsafe);
-        fill("#post-city", "Oakland");
-        fill("#post-country", "US");
-        fill("#post-tags", "hike, trail");
-        fill("#post-start-date", "2026-01-01");
-        fill("#post-end-date", "2026-01-03");
-        fill("#post-trip-type", "Adventure");
-        files("#post-image", 2);
-        click(".create-preview-arrow-right");
-        await contains(".create-preview-carousel-counter", "2 / 2");
-        click("#clear-images-button");
-        assert($("#image-preview-section").hidden, "Clear previews");
-        files("#post-image", 2);
-        submit("#create-post-form");
-        await contains(".create-details-panel", "disabled locally");
-        window.mockUploads = true;
-        submit("#create-post-form");
-        submit("#create-post-form");
-        await contains(".post-title", unsafe);
-        assert(count("POST /posts/") === 1 && count("upload") === 2 && count("POST /tags/attach") === 2, "Post writes");
+        if (sessionStorage.phase === "app") {
+            await contains("#feed", "No posts");
+            assert(!count("GET /messages/conversations"), "Hidden inbox fetch");
+            click("#theme-toggle-button");
+            assert(document.body.classList.contains("dark-mode"), "Dark mode");
+            go("create");
+            assert(document.documentElement.scrollWidth <= innerWidth, "Composer overflow");
+            assert(getComputedStyle($(".photo-upload-area")).backgroundColor !== "rgb(255, 255, 255)", "Dark uploader");
+            fill("#post-title", unsafe);
+            fill("#post-content", unsafe);
+            fill("#post-tags", "hike, trail");
+            fill("#post-trip-type", "Adventure");
+            files("#post-image", 2);
+            click(".create-preview-arrow-right");
+            await contains(".create-preview-carousel-counter", "2 / 2");
+            click("#remove-image-button");
+            assert($("#post-image").files.length === 1 && $("#post-image").files[0].name === "0.png", "Remove selected preview");
+            click("#clear-images-button");
+            assert($("#image-preview-section").hidden, "Clear previews");
+            files("#post-image", 2);
+            submit("#create-post-form");
+            submit("#create-post-form");
+            await contains(".post-title", unsafe);
+            assert(count("POST /posts/") === 1 && count("POST /posts/1/images") === 2 && count("POST /tags/attach") === 2, "Post writes");
+            await loaded(".carousel-image");
+            sessionStorage.phase = "photos";
+            location.reload();
+            return;
+        }
+        await loaded(".carousel-image");
         click(".carousel-right");
         await contains(".carousel-counter", "2 / 2");
+        await loaded(".carousel-image", 33);
+        click(".carousel-left");
+        await loaded(".carousel-image");
         click(".like-button");
         await contains(".like-count", "1 likes");
         assert(count("POST /likes/") === 1, "Like writes");
@@ -143,21 +166,33 @@
         await contains(".bookmark-button", "▰");
         go("saved");
         await contains(".saved-post-card", unsafe);
+        await loaded(".saved-post-image");
         $(".saved-post-card").focus();
         $(".saved-post-card").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
         await contains("#profile-post-modal-title", unsafe);
+        await loaded(".modal-photo");
+        click("#profile-post-modal-next");
+        await loaded(".modal-photo", 33);
+        click("#profile-post-modal-prev");
+        await loaded(".modal-photo");
+        assert(!$("#saved-view").textContent.includes("Hidden historic"), "Saved metadata");
+        assert(!$("#profile-post-modal").textContent.includes("Hidden historic"), "Modal metadata");
         $("#close-profile-post-modal").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
         assert($("#profile-post-modal").hidden && document.activeElement === $(".saved-post-card"), "Keyboard close");
         click(".saved-remove-button");
         await wait(".saved-empty-state");
         go("profile");
-        await wait(".profile-trip-card");
+        await wait("#profile-trips-section:not([hidden]) .profile-trip-card");
+        assert(!$(".profile-trip-card").textContent.includes("Hidden historic"), "Grid metadata");
+        await loaded("#profile-trips-section:not([hidden]) .profile-trip-card img");
         click("#open-edit-profile-button");
         fill("#edit-bio", unsafe);
+        fill("#edit-home-country", "Norway");
         files("#edit-profile-picture", 1);
         submit("#edit-profile-form");
         await contains("#my-profile-container", unsafe);
-        assert(count("upload") === 3, "Avatar upload");
+        await contains("#my-profile-container", "Norway");
+        await loaded("#my-profile-container img");
         go("explore");
         fill("#explore-search", "no results");
         submit("#explore-form");
@@ -165,6 +200,20 @@
         fill("#explore-search", "#hike");
         submit("#explore-form");
         await contains("#explore-results", unsafe);
+        assert(!$("#explore-results").textContent.includes("Hidden historic"), "Explore metadata");
+        assert(document.documentElement.scrollWidth <= innerWidth, "Explore overflow");
+        await loaded(".explore-photo");
+        fill("#explore-search", "Offline archive");
+        submit("#explore-form");
+        await wait("#explore-results .local-photo-missing input");
+        const picker = $("#explore-results .local-photo-missing input");
+        const invalid = new DataTransfer();
+        invalid.items.add(new File(["<svg/>"], "fake.png", { type: "image/png" }));
+        picker.files = invalid.files;
+        picker.dispatchEvent(new Event("change"));
+        await contains("#explore-results", "could not be decoded");
+        files("#explore-results .local-photo-missing input", 1);
+        await loaded("#explore-results .explore-photo");
         fill("#user-search-input", "error");
         submit("#user-search-form");
         await contains("#user-search-results", unsafe);
@@ -174,6 +223,11 @@
         await contains(".user-search-result", unsafe);
         click(".user-search-result button");
         await contains(".profile-card", unsafe);
+        await loaded("#profile-trips-section:not([hidden]) .profile-trip-card img");
+        click(".profile-trip-card");
+        await contains("#profile-post-modal-title", "Offline archive");
+        await loaded(".modal-photo");
+        click("#close-profile-post-modal");
         click(".follow-button");
         await contains(".follow-button", "Unfollow");
         click(".follow-button");
@@ -209,11 +263,17 @@
         assert(!window.injected && !$('img[src="x"], img[src^="javascript:"]'), "Unsafe content");
         go("home");
         await wait(".post-menu-button");
-        window.prompt = (label, previous) => label.includes("title") ? "Updated" : previous;
+        const prompts = [];
+        window.prompt = (label, previous) => {
+            prompts.push(label);
+            return label.includes("title") ? "Updated" : previous;
+        };
         click(".post-menu-button");
         click(".post-menu-edit");
         await contains(".post-title", "Updated");
-        assert($(".post-location").textContent === "Oakland, US", "Location after edit");
+        assert($(".carousel-counter") && document.querySelectorAll(".post-tag").length === 2, "Media and tags after edit");
+        assert(prompts.length === 2 && !$("#feed").textContent.includes("Hidden historic"), "Legacy edit or display");
+        assert(!$(".post-location, .saved-post-location, #profile-post-modal-location"), "Location placeholders");
         window.confirm = () => true;
         click(".post-menu-button");
         click(".post-menu-delete");
@@ -224,9 +284,9 @@
         go("create");
         submit("#create-post-form");
         await contains(".post-title", "No photos");
-        assert(!$(".carousel-image") && count("upload") === 3, "Text-only trip");
+        assert(!$(".carousel-image") && !count("POST /posts/2/images"), "Text-only trip");
         go("profile");
-        await wait(".profile-trip-card");
+        await wait("#profile-trips-section:not([hidden]) .profile-trip-card");
         click(".profile-trip-card");
         await contains("#profile-post-modal-title", "No photos");
         click("#close-profile-post-modal");

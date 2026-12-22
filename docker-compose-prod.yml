@@ -17,6 +17,7 @@ services:
       - EMAIL_PASSWORD=${EMAIL_PASSWORD}
       - FRONTEND_URL=${FRONTEND_URL}
       - API_URL=${API_URL}
+      - ALLOW_LOCAL_MEDIA=false
     depends_on:
       - postgres
 

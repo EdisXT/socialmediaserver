@@ -70,14 +70,9 @@
 }
 
 .saved-post-top h3 {
-    margin: 0 0 5px;
+    margin: 0;
 }
 
-.saved-post-location {
-    margin: 0;
-    color: #777;
-    font-size: 14px;
-}
 
 .saved-post-story {
     margin: 14px 0 0;
@@ -113,8 +108,7 @@ body.dark-mode .saved-empty-state {
     border-color: #303030;
 }
 
-body.dark-mode .saved-header p,
-body.dark-mode .saved-post-location {
+body.dark-mode .saved-header p {
     color: #aaaaaa;
 }
 

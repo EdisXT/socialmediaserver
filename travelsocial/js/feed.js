@@ -1,7 +1,7 @@
-import { request } from "./api.js";
-import { deletePost, editPost } from "./posts.js";
-import { postCard } from "./components/post-card.js";
-import { byId, reader } from "./utils/dom.js";
+import { request } from "./api.js?v=02-media";
+import { deletePost, editPost } from "./posts.js?v=02-media";
+import { postCard } from "./components/post-card.js?v=02-media";
+import { byId, reader } from "./utils/dom.js?v=02-media";
 
 export function initFeed(navigate) {
     const feed = byId("feed");

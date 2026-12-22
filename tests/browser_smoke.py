@@ -8,18 +8,23 @@ from threading import Event, Lock, Thread
 import pytest
 
 from app import models
+from app.config import settings
 
 ROOT = Path(__file__).resolve().parents[1] / "travelsocial"
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 
 
 @pytest.mark.parametrize("width", [1280, 390])
-def test_browser(client, session, test_user, test_user2, tmp_path, width):
+def test_browser(client, session, test_user, test_user2, tmp_path, width, monkeypatch):
+    monkeypatch.setattr(settings, "allow_local_media", True)
     user = session.get(models.User, test_user["id"])
     user.is_verified = True
     peer = session.get(models.User, test_user2["id"])
     peer.username = 'traveler <img src=x onerror="window.injected=1">'
     peer.profile_picture = "javascript:alert(1)"
+    remote = "https://res.cloudinary.com/x1x2g1sa/image/upload/v123/archive.jpg"
+    session.add(models.Post(id=900, user_id=peer.id, title="Offline archive", content="Old trip",
+                            image_url=remote, images=[models.PostImage(image_url=remote)]))
     session.add(models.Message(sender_id=peer.id, receiver_id=user.id, content=peer.username))
     session.add(models.Notification(actor_id=peer.id, user_id=user.id, type="message"))
     session.commit()
@@ -27,6 +32,7 @@ def test_browser(client, session, test_user, test_user2, tmp_path, width):
     # Serialize TestClient calls because the per-test SQLAlchemy session is shared.
     lock, done = Lock(), Event()
     failures = []
+    stale_config = Event()
 
     class Handler(SimpleHTTPRequestHandler):
         def __init__(self, *args):
@@ -65,11 +71,15 @@ def test_browser(client, session, test_user, test_user2, tmp_path, width):
                 self.reply(shell.encode(), "text/html; charset=utf-8")
             elif self.path == "/__smoke.js":
                 self.reply(Path(__file__).with_suffix(".js").read_bytes(), "text/javascript")
-            elif self.path == "/js/config.js":
-                # Exercise upload wiring without enabling a live host or changing source files.
+            elif self.path.split("?")[0] == "/js/config.js":
+                # Reproduce an older cached module lacking the localMode export once.
+                if not stale_config.is_set():
+                    stale_config.set()
+                    self.reply(b"export function apiOrigin() {}", "text/javascript")
+                    return
                 config = (ROOT / "js/config.js").read_text()
-                config = config.replace('return apiOrigin(location.origin) === "https://api.emberlylife.net";',
-                                        'return window.mockUploads === true;')
+                # Give only this isolated browser the ephemeral test server origin.
+                config = config.replace("127.0.0.1:5500", f"127.0.0.1:{self.server.server_port}")
                 self.reply(config.encode(), "text/javascript")
             else:
                 super().do_GET()
@@ -80,17 +90,20 @@ def test_browser(client, session, test_user, test_user2, tmp_path, width):
 
         do_GET = do_POST = do_DELETE = do_PUT = do_PATCH = handle_request
 
-    with ThreadingHTTPServer(("127.0.0.1", 5500), Handler) as server:
+    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
         Thread(target=server.serve_forever, daemon=True).start()
         browser = subprocess.Popen([
             os.getenv("CHROME", CHROME), "--headless", "--disable-background-networking",
             "--no-first-run", "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1",
             "--user-data-dir=" + str(tmp_path), f"--window-size={width},900",
-            "http://127.0.0.1:5500/"
+            f"http://127.0.0.1:{server.server_port}/"
         ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
             assert done.wait(45), "Browser timed out"
             assert not failures, failures
+            session.expire_all()
+            archive = session.get(models.Post, 900)
+            assert archive.image_url == archive.images[0].image_url == remote
         finally:
             browser.terminate()
             browser.wait(timeout=10)

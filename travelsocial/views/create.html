@@ -1,215 +1,50 @@
 <section id="create-post-view" class="app-view" data-view-name="create">
-
-    <div class="create-page">
-
-        <!-- CREATE HEADER -->
-        <div class="create-header">
-
-            <div>
-                <h2>Create a new trip</h2>
-
-                <p>
-                    Share your adventure with the Vortex community.
-                </p>
+    <header class="view-header">
+        <h2>Create a trip</h2>
+    </header>
+    <form id="create-post-form" class="create-trip-form">
+        <div class="create-photo-panel">
+            <div class="photo-upload-area">
+                <svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="currentColor"
+                     stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="5" y="8" width="38" height="32" rx="6"/>
+                    <circle cx="16" cy="19" r="4"/>
+                    <path d="m6 34 9-7 6 5 10-12 12 13"/>
+                </svg>
+                <h3>Trip photos</h3>
+                <p id="photo-hint">Select one or more photos, or share just your story.</p>
+                <label id="select-photos" for="post-image" class="photo-upload-button">Select photos</label>
+                <input id="post-image" type="file" accept="image/*" aria-describedby="photo-hint" multiple hidden>
             </div>
-
-
-
+            <div id="image-preview-section" hidden>
+                <div id="image-preview-container"></div>
+                <div class="image-preview-header">
+                    <span id="image-preview-count" aria-live="polite"></span>
+                    <button id="remove-image-button" type="button" aria-label="Remove current photo">Remove</button>
+                    <button id="clear-images-button" type="button">Clear all</button>
+                </div>
+            </div>
         </div>
-
-
-        <!-- ========================= -->
-        <!-- CREATE POST FORM -->
-        <!-- ========================= -->
-
-        <form id="create-post-form" class="create-trip-form">
-
-
-            <!-- ========================= -->
-            <!-- LEFT SIDE: PHOTOS -->
-            <!-- ========================= -->
-
-            <div class="create-photo-panel">
-
-                <div class="photo-upload-area">
-
-                    <div class="upload-icon">
-                        +
-                    </div>
-
-                    <h3>
-                        Add your trip photos
-                    </h3>
-
-                    <p>
-                        Share the best moments from your adventure.
-                    </p>
-
-                    <label for="post-image" class="photo-upload-button">
-                        Select photos
-                    </label>
-
-                    <input id="post-image" type="file" accept="image/*" multiple>
-
-                    <p class="upload-hint">
-                        You can select multiple photos.
-                    </p>
-
-                    <!-- IMAGE PREVIEW -->
-
-                    <div id="image-preview-section" class="image-preview-section" hidden>
-
-                        <div class="image-preview-header">
-
-                            <span id="image-preview-count"></span>
-
-                            <button id="clear-images-button" type="button">
-                                Clear all
-                            </button>
-
-                        </div>
-
-                        <div id="image-preview-container" class="image-preview-container"></div>
-
-                    </div>
-
-
-
-                </div>
-
+        <div class="create-details-panel">
+            <div>
+                <label for="post-title">Trip title</label>
+                <input id="post-title" type="text" placeholder="Give your adventure a name" required>
             </div>
-
-
-            <!-- ========================= -->
-            <!-- RIGHT SIDE: TRIP DETAILS -->
-            <!-- ========================= -->
-
-            <div class="create-details-panel">
-
-
-                <!-- TRIP TITLE -->
-
-                <div class="create-field">
-
-                    <label for="post-title">
-                        Trip title
-                    </label>
-
-                    <input id="post-title" type="text" placeholder="Give your adventure a name" required>
-
-                </div>
-
-
-                <!-- COUNTRY + CITY -->
-
-                <div class="create-row">
-
-                    <div class="create-field">
-
-                        <label for="post-country">
-                            Country
-                        </label>
-
-                        <input id="post-country" type="text" placeholder="United States">
-
-                    </div>
-
-
-                    <div class="create-field">
-
-                        <label for="post-city">
-                            City
-                        </label>
-
-                        <input id="post-city" type="text" placeholder="Los Angeles">
-
-                    </div>
-
-                </div>
-
-
-                <!-- TRIP TYPE -->
-
-                <div class="create-field">
-
-                    <label for="post-trip-type">
-                        Trip type
-                    </label>
-
-                    <input id="post-trip-type" type="text" placeholder="Adventure, road trip, beach...">
-
-                </div>
-
-
-                <!-- STORY -->
-
-                <div class="create-field">
-
-                    <label for="post-content">
-                        Your story
-                    </label>
-
-                    <textarea id="post-content" placeholder="Tell everyone about your trip..."
-                        required></textarea>
-
-                </div>
-
-
-                <!-- DATES -->
-
-                <div class="create-row">
-
-                    <div class="create-field">
-
-                        <label for="post-start-date">
-                            Start date
-                        </label>
-
-                        <input id="post-start-date" type="date">
-
-                    </div>
-
-
-                    <div class="create-field">
-
-                        <label for="post-end-date">
-                            End date
-                        </label>
-
-                        <input id="post-end-date" type="date">
-
-                    </div>
-
-                </div>
-
-
-                <!-- TAGS -->
-
-                <div class="create-field">
-
-                    <label for="post-tags">
-                        Tags
-                    </label>
-
-                    <input id="post-tags" type="text" placeholder="beach, hiking, california">
-
-                    <small>
-                        Separate tags with commas.
-                    </small>
-
-                </div>
-
-
-                <!-- SUBMIT -->
-
-                <button class="primary-button create-submit-button" type="submit">
-                    Share trip
-                </button>
-
+            <div>
+                <label for="post-content">Your story</label>
+                <textarea id="post-content" placeholder="Tell everyone about your trip…" required></textarea>
             </div>
-
-        </form>
-
-    </div>
-
+            <div>
+                <label for="post-trip-type">Trip type <span>(optional)</span></label>
+                <input id="post-trip-type" type="text" placeholder="Adventure, road trip, beach…">
+            </div>
+            <div>
+                <label for="post-tags">Tags <span>(optional)</span></label>
+                <input id="post-tags" type="text" placeholder="beach, hiking, california" aria-describedby="tags-hint">
+                <small id="tags-hint">Separate tags with commas.</small>
+            </div>
+            <p id="create-status" role="status"></p>
+            <button class="primary-button create-submit-button" type="submit">Share trip</button>
+        </div>
+    </form>
 </section>

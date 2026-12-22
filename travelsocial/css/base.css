@@ -126,3 +126,15 @@ body.dark-mode textarea::placeholder {
     margin: 0;
     color: #737373;
 }
+
+/* Compact trip view headers */
+#home-view, #explore-view, #create-post-view {
+    padding-top: 24px;
+}
+#home-view .view-header, #explore-view .view-header, #create-post-view .view-header {
+    margin-bottom: 18px;
+}
+#home-view h2, #explore-view h2, #create-post-view h2 {
+    margin: 0;
+    font-size: 24px;
+}

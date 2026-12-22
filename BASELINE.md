@@ -32,7 +32,7 @@ For a browser check, continue in that shell. Create only the fresh disposable ap
 ```sh
 createdb -h "$work" -p 55487 -U vortex socialmedia
 "$root/venv/bin/python" -c 'from app import models, database; database.Base.metadata.create_all(database.engine)'
-"$root/venv/bin/python" -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log
+ALLOW_LOCAL_MEDIA=true "$root/venv/bin/python" -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log
 ```
 
 In a second terminal from the repository root run

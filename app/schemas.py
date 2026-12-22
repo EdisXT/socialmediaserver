@@ -1,28 +1,43 @@
-from pydantic import BaseModel, EmailStr, Field, model_validator
+import re
+
+from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field
 from datetime import datetime, date
 from typing import Annotated, Optional, List
+
+
+from .config import settings
+
+
+def validate_media_reference(value: str) -> str:
+    # Validate writes only. Existing records must remain readable and editable.
+    if settings.local_media_enabled and re.fullmatch(
+        r"/__vortex_photos__/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}", value
+    ):
+        return value
+    if (re.fullmatch(r"https://res\.cloudinary\.com/x1x2g1sa/image/upload/[^\s\\?#]+", value)
+            and "__vortex_photos__" not in value and ".." not in value.split("/")):
+        return value
+    raise ValueError("Expected a Cloudinary image URL or an enabled local test photo.")
+
+
+MediaReference = Annotated[str, AfterValidator(validate_media_reference)]
 
 
 class PostBase(BaseModel):
     title: str
     content: str
-    country: Optional[str] = None
-    city: Optional[str] = None
     trip_type: Optional[str] = None
-    start_date: Optional[date] = None
-    end_date: Optional[date] = None
     image_url: Optional[str] = None
     published: bool = True
 
-    @model_validator(mode="after")
-    def validate_dates(self):
-        if self.start_date and self.end_date and self.end_date < self.start_date:
-            raise ValueError("end_date cannot be before start_date")
-
-        return self
 
 class PostCreate(PostBase):
-    pass
+    image_url: Optional[MediaReference] = None
+
+    # POST and PUT tolerate legacy country/city/start_date/end_date keys.
+    # Only the declared writable fields reach SQLAlchemy.
+    model_config = ConfigDict(extra="ignore")
+
 
 class UserOut(BaseModel):
     id: int
@@ -72,17 +87,24 @@ class TagOut(BaseModel):
         "from_attributes": True
 }
 
-class Post(PostBase):
+class PostWithImages(PostBase):
+    # Read-only compatibility for clients predating the simplified composer.
+    country: str | None = Field(default=None, deprecated=True)
+    city: str | None = Field(default=None, deprecated=True)
+    start_date: date | None = Field(default=None, deprecated=True)
+    end_date: date | None = Field(default=None, deprecated=True)
     id: int
     created_at: datetime
     user_id: int
-    owner: UserPublic
     images: List[PostImageOut] = []
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class Post(PostWithImages):
+    owner: UserPublic
     tags: List[TagOut] = []
 
-    model_config = {
-        "from_attributes": True
-}
 
 class PostOut(BaseModel):
     Post: Post
@@ -124,7 +146,7 @@ class UserCreate(BaseModel):
 class UserUpdate(BaseModel):
     username: Optional[str] = None
     bio: Optional[str] = None
-    profile_picture: Optional[str] = None
+    profile_picture: Optional[MediaReference] = None
     home_country: Optional[str] = None
 
 class UserLogin(BaseModel):
@@ -157,7 +179,7 @@ class PostTagCreate(BaseModel):
     tag_id: int
 
 class PostImageCreate(BaseModel):
-    image_url: str
+    image_url: MediaReference
 
 class NotificationOut(BaseModel):
     id: int

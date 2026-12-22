@@ -20,6 +20,7 @@ services:
       - RESEND_API_KEY=disabled
       - FRONTEND_URL=http://127.0.0.1:5500
       - API_URL=http://127.0.0.1:8000
+      - ALLOW_LOCAL_MEDIA=true
     depends_on:
       postgres:
         condition: service_healthy

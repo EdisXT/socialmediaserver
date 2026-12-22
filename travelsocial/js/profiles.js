@@ -1,12 +1,12 @@
-import { request, uploadMedia } from "./api.js";
-import { photos, place } from "./components/post-card.js";
-import { activate, avatar, button, byId, el, imageUrl, picture, reader, run, submit } from "./utils/dom.js";
+import { request, uploadMedia } from "./api.js?v=02-media";
+import { photos, postPhoto } from "./components/post-card.js?v=02-media";
+import { activate, avatar, button, byId, el, imageUrl, setImage, reader, run, submit } from "./utils/dom.js?v=02-media";
 
 export function initModal() {
     const modal = byId("profile-post-modal");
     const close = byId("close-profile-post-modal");
     const title = byId("profile-post-modal-title");
-    const img = byId("profile-post-modal-image");
+    const media = byId("profile-post-modal-media");
     const prev = byId("profile-post-modal-prev");
     const next = byId("profile-post-modal-next");
     const counter = byId("profile-post-modal-counter");
@@ -16,16 +16,12 @@ export function initModal() {
 
     function move(delta) {
         prev.hidden = next.hidden = counter.hidden = urls.length < 2;
-        img.hidden = !urls.length;
-        if (!urls.length) {
-            img.removeAttribute("src");
-            return;
-        }
+        media.replaceChildren();
+        if (!urls.length) return;
         index = (index + delta + urls.length) % urls.length;
-        img.src = urls[index];
+        media.append(postPhoto(urls[index], title.textContent, "modal-photo"));
         counter.textContent = (index + 1) + " / " + urls.length;
     }
-    img.onerror = () => { img.hidden = true; };
     next.onclick = () => move(1);
     prev.onclick = () => move(-1);
     close.onclick = () => {
@@ -40,10 +36,13 @@ export function initModal() {
         if (event.key === "Escape") close.click();
         if (event.key === "ArrowRight") move(1);
         if (event.key === "ArrowLeft") move(-1);
-        if (event.key === "Tab" && (urls.length < 2 ||
-            (event.shiftKey ? event.target === close : event.target === next))) {
-            event.preventDefault();
-            (event.shiftKey && urls.length > 1 ? next : close).focus();
+        if (event.key === "Tab") {
+            const controls = modal.querySelectorAll("button:not([hidden]):enabled");
+            const last = controls[controls.length - 1];
+            if (event.target === (event.shiftKey ? close : last)) {
+                event.preventDefault();
+                (event.shiftKey ? last : close).focus();
+            }
         }
     };
     return id => {
@@ -56,14 +55,13 @@ export function initModal() {
         index = 0;
         move(0);
         title.textContent = "Loading trip…";
-        for (const key of ["username", "location", "story", "tags"]) {
+        for (const key of ["username", "story", "tags"]) {
             byId("profile-post-modal-" + key).replaceChildren();
         }
         reads.load(signal => request("/posts/" + id, { signal }), data => {
             const item = data.Post ?? data;
             title.textContent = item.title;
             byId("profile-post-modal-username").textContent = item.owner?.username || "User";
-            byId("profile-post-modal-location").textContent = place(item);
             byId("profile-post-modal-story").textContent = item.content;
             byId("profile-post-modal-tags").append(...(item.tags || []).map(tag => el("span", "", "#" + tag.name)));
             urls = photos(item);
@@ -87,8 +85,10 @@ function initEditor(refresh) {
         const url = temporary || imageUrl(src);
         preview.hidden = remove.hidden = !url;
         byId("profile-picture-placeholder").hidden = Boolean(url);
-        if (url) preview.src = url;
-        else preview.removeAttribute("src");
+        setImage(preview, url, () => {
+            preview.hidden = true;
+            byId("profile-picture-placeholder").hidden = false;
+        });
     }
     input.onchange = () => {
         const file = input.files[0];
@@ -119,9 +119,10 @@ function initEditor(refresh) {
         const body = {
             username: byId("edit-username").value.trim(),
             bio: byId("edit-bio").value.trim(),
-            home_country: byId("edit-home-country").value.trim(),
-            profile_picture: selected ? await uploadMedia(selected) : current
+            home_country: byId("edit-home-country").value.trim()
         };
+        if (selected) body.profile_picture = await uploadMedia(selected);
+        else if (current === null) body.profile_picture = null;
         await request("/users/profile", { method: "PUT", body });
         refresh();
         status.textContent = "Profile updated successfully!";
@@ -176,9 +177,10 @@ export function initProfiles(navigate, open) {
         trips.textContent = "Loading trips…";
         tripReads.load(signal => request("/posts/?user_id=" + user.id, { signal }), data => {
             trips.replaceChildren(...data.map(({ Post: item }) => {
+                const cover = photos(item)[0];
                 const card = el("div", "profile-trip-card", el("div", "profile-trip-image",
-                    picture(photos(item)[0], item.title, "", el("div", "profile-trip-no-image", "No image"))),
-                    el("div", "profile-trip-info", el("h4", "", item.title || "Untitled trip"), el("p", "", place(item))));
+                    cover ? postPhoto(cover, item.title, "", true) : el("div", "profile-trip-no-image", "No image")),
+                    el("div", "profile-trip-info", el("h4", "", item.title || "Untitled trip")));
                 card.dataset.postId = item.id;
                 activate(card, () => open(item.id));
                 return card;

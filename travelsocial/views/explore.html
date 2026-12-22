@@ -2,18 +2,9 @@
 
     <div class="explore-page">
 
-        <!-- HEADER -->
-
-        <div class="explore-header">
-
+        <header class="view-header">
             <h2>Explore</h2>
-
-            <p>
-                Discover your next adventure.
-            </p>
-
-        </div>
-
+        </header>
 
         <!-- MAIN TRIP SEARCH -->
 
@@ -32,26 +23,17 @@
                     </span>
 
                     <input id="explore-search" type="text"
-                        placeholder="Search destinations, trips, or experiences...">
+                        aria-label="Search trips" placeholder="Search stories, trip types or tags…">
 
                 </div>
 
 
                 <div class="explore-filters">
 
-                    <select id="explore-sort">
-
-                        <option value="newest">
-                            Newest
-                        </option>
-
-                        <option value="oldest">
-                            Oldest
-                        </option>
-
-                        <option value="most_liked">
-                            Most liked
-                        </option>
+                    <select id="explore-sort" aria-label="Sort trips">
+                        <option value="newest">Newest</option>
+                        <option value="oldest">Oldest</option>
+                        <option value="most_liked">Most liked</option>
 
                     </select>
 
@@ -66,62 +48,19 @@
         </div>
 
 
-        <!-- TRIP DISCOVERY -->
-
         <div class="explore-section">
-
-            <div class="explore-section-header">
-
-                <div>
-
-                    <h3>Discover trips</h3>
-
-                    <p>
-                        Find inspiration from travelers around the world.
-                    </p>
-
-                </div>
-
-            </div>
-
-
-            <div id="explore-results"></div>
-
+            <h3>Discover trips</h3>
+            <div id="explore-results" aria-live="polite"></div>
         </div>
-
-
-        <!-- TRAVELER SEARCH -->
 
         <div class="explore-section travelers-section">
-
-            <div class="explore-section-header">
-
-                <div>
-                    <h3>Find travelers</h3>
-
-                    <p>
-                        Search the Vortex community.
-                    </p>
-                </div>
-
-            </div>
-
-
+            <h3>Find travelers</h3>
             <form id="user-search-form" class="traveler-search-form">
-
-                <input id="user-search-input" type="text" placeholder="Search by username" required>
-
-                <button type="submit">
-                    Search
-                </button>
-
+                <input id="user-search-input" aria-label="Search by username" type="text"
+                       placeholder="Search by username" required>
+                <button type="submit">Search</button>
             </form>
-
-
-            <div id="user-search-results"></div>
-
+            <div id="user-search-results" aria-live="polite"></div>
         </div>
-
     </div>
-
 </section>

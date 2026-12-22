@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, status, HTTPException
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from .. import models, schemas, oauth2
 from ..database import get_db
@@ -47,13 +47,14 @@ def create_bookmark(
 
     return {"message": "Post bookmarked successfully"}
 
-@router.get("/")
+@router.get("/", response_model=list[schemas.PostWithImages])
 def get_my_bookmarks(
     db: Session = Depends(get_db),
     current_user: int = Depends(oauth2.get_current_user)
 ):
     saved_posts = (
         db.query(models.Post)
+        .options(selectinload(models.Post.images))
         .join(
             models.Bookmark,
             models.Bookmark.post_id == models.Post.id

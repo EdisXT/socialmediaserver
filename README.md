@@ -33,20 +33,14 @@ Authentication features include:
 
 ### Posts
 
-Users can create and manage travel content containing information about their trips.
+Share a title and story, with optional photos, trip type and comma-separated tags.
 
-Post functionality includes:
+* Preview multiple photos, cycle through them, remove one or clear all before sharing.
+* Publish text-only trips, edit the title and story, or delete your own posts.
+* Search titles, stories, trip types and tags, including hashtags such as `#hike`.
+* Sort by newest, oldest or most liked. The API also supports pagination and filtering by author and trip type.
 
-* Create, update, and delete posts
-* Multiple images per post
-* Country and city information
-* Trip type
-* Trip dates
-* Tags and hashtags
-* Search
-* Filtering
-* Pagination
-* Sorting
+Local Chrome previews with synthetic content and the existing local photo are available for [desktop](docs/spec-02/create-desktop.png), [photo preview](docs/spec-02/create-preview.png), [mobile](docs/spec-02/create-mobile.png) and [Explore](docs/spec-02/explore-mobile.png).
 
 ### Social Features
 
@@ -179,6 +173,16 @@ The API handles request validation using Pydantic schemas and communicates with 
 
 FastAPI also provides interactive API documentation while the application is running.
 
+### Post API compatibility
+
+`POST /posts/` and owner-only `PUT /posts/{id}` require `title` and `content`. Optional write fields are `trip_type`, `image_url` and `published`. Publication defaults to true on creation. On edit, omitted optional values stay unchanged, including an existing false publication flag. The composer keeps the existing image and tag attachment endpoints. An edit leaves the ID, creation time, owner, attached images and tags intact.
+
+During this release, `country`, `city`, `start_date` and `end_date` remain deprecated response fields for older readers. The API ignores these keys in both write bodies and list query strings, including null values and invalid dates. New posts leave those nullable columns empty. Existing values stay stored. The separate profile field `home_country` remains editable.
+
+`GET /posts/` accepts `search`, `trip_type`, `user_id`, `sort`, `limit` and `skip`. Blank search skips text matching while retaining other filters. Use `search=%23hike` to search for a hashtag. Location and dates no longer participate in search.
+
+**Release order for owner review.** Update all API instances first and verify an edit against a synthetic historical post. Then publish the matching frontend assets together. The previous API could clear omitted values on edit, so avoid pairing it with the new UI. If rollback is needed, revert the frontend first and keep the compatible API active while new clients may be cached. Retain legacy reads and columns until old clients are retired and the owner separately approves any cleanup. This change requires no migration or backfill.
+
 ## Authentication
 
 Vortex uses token-based authentication.
@@ -250,7 +254,7 @@ docker compose -f docker-compose-dev.yml exec postgres pg_isready -h 127.0.0.1
 Wait for “accepting connections”. Host Uvicorn uses `DATABASE_HOSTNAME=127.0.0.1` and `DATABASE_PORT=5433`. Inside Compose the API uses `postgres:5432`. Use one API process on port 8000. For local development keep `RESEND_API_KEY=disabled` and both URL settings on loopback. Start host Uvicorn only if it is not already running.
 
 ```sh
-venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload --no-access-log
+ALLOW_LOCAL_MEDIA=true venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload --no-access-log
 ```
 
 If login fails while the frontend loads, inspect the actual POST status. A successful CORS preflight or API root response does not exercise PostgreSQL. Check the database first for a 503. Keep the exact origin allowlist intact.
@@ -263,12 +267,29 @@ For isolated development without a Docker build, use [the disposable PostgreSQL 
 venv/bin/python -m http.server 5500 --directory travelsocial --bind 127.0.0.1
 ```
 
-Open http://127.0.0.1:5500/ in a fresh browser profile. The local API is http://127.0.0.1:8000. The shell also accepts http://localhost:5500. Use HTTP because the browser loads modules and fragments over the same origin. Other development ports display a configuration error. External uploads are disabled locally. Use the isolated smoke suite below for verified login and simulated media delivery.
+Open http://127.0.0.1:5500/ in a fresh browser profile. The local API is http://127.0.0.1:8000. The shell also accepts http://localhost:5500. Use HTTP because the browser loads modules and fragments over the same origin. Other development ports display a configuration error. External uploads are disabled locally. The local browser handles test photos without Cloudinary credentials.
+
+#### If startup stays on Loading Vortex
+
+Use http://127.0.0.1:5500/ and hard refresh once (Cmd+Shift+R on macOS). Keep site data intact so local photos survive. In Network, confirm the document comes from the intended static server and all JavaScript requests share the same version query. Run only one static server on the selected address and port.
+
+The shell loads one bootstrap module. It catches module loading and initialization failures and offers Reload. The browser revalidates view fragments. When changing module contracts, update the version in the shell and all relative module imports together. The Node suite checks that these match. Static caches must respect query strings and revalidate the HTML shell.
+
+#### Test photos offline
+
+Local photo writes require `ALLOW_LOCAL_MEDIA=true` on the development API. Development Compose sets this automatically. For host Uvicorn, restart with the command above. The API also checks both configured loopback URLs and the database hostname. Only generated UUID photo paths may be saved locally. Offline copies of existing URLs never change the database.
+
+The setting defaults to false and production Compose pins it to false. New non-null post covers, attachments and avatars must then use HTTPS delivery URLs from the app's Cloudinary account. Invalid writes return HTTP 422. Existing records remain readable. Omit unchanged image fields when editing older records.
+
+1. Use a verified local test account and non-sensitive JPEG, PNG, WebP, GIF or AVIF files. In Create, preview two distinct photos and publish with a unique title. The local API receives the post and opaque references under `/__vortex_photos__/`. The files stay in this browser's Cache Storage. Those references are cache keys and have no HTTP route.
+2. Reload Home, cycle both ways, bookmark the post, search by title in Explore and open the Profile and Saved cards. Check the modal arrows. In the Network panel check that neither the Cloudinary API nor its delivery host was contacted.
+3. For existing app Cloudinary photos or local example.com fixtures, choose **Use local copy** on Home, Explore or in the post modal. Select the matching file for each missing slide. This associates a file with that URL in the browser only. Matching cards share it. The database stores links and cannot reconstruct the original files. Other remote hosts remain blocked locally.
+4. Keep the same browser profile and address. Switching between localhost and 127.0.0.1 changes storage. All accounts using this browser origin share the cache, which persists after logout or post deletion. Browser eviction or clearing **Application → Cache Storage → vortex-local-photos-v1** removes the local files. Reattach copies as needed. Use a dedicated test profile. The same storage policy applies to new local avatars.
 
 A static server must serve the contents of `travelsocial/` at the site root. Preserve all nested directories and return real files with HTML, CSS and JavaScript MIME types. For a local Nginx check, point a **local-only** static server block at this directory, include the standard MIME types, and use `try_files $uri $uri/ =404` under `location /`. The repository's `nginx` template proxies to FastAPI and does not describe a static virtual host. With the local server listening on 5500, verify the nested paths and confirm that missing files return 404. Do not run both servers on that port.
 
 ```sh
-for asset in views/home.html views/post-modal.html css/base.css js/app.js js/components/post-card.js js/utils/dom.js images/auth-background.jpg; do
+for asset in views/home.html views/post-modal.html css/base.css js/bootstrap.js js/app.js js/local-media.js js/components/post-card.js js/utils/dom.js images/auth-background.jpg; do
     curl --fail --silent --show-error --head "http://127.0.0.1:5500/$asset"
 done
 curl --head http://127.0.0.1:5500/views/missing.html
@@ -278,9 +299,10 @@ curl --head http://127.0.0.1:5500/views/missing.html
 
 | Path under travelsocial | Responsibility |
 |---|---|
-| index.html, js/app.js | Sidebar, mobile controls, startup, fixed list of same-origin fragments, one initialization cycle and visible retry on failure |
+| index.html, js/bootstrap.js, js/app.js | Sidebar, mobile controls, startup, fixed list of same-origin fragments, one initialization cycle and visible retry on failure |
 | views/{home,explore,messages,notifications,profile,saved,create,auth}.html | One script-free section per feature, mounted in the same document before binding |
 | views/post-modal.html | Shared profile and saved trip viewer |
+| js/local-media.js | Browser-only photo storage and offline copies for local testing |
 | js/config.js, js/api.js | Exact origins and upload policy, then token storage, bearer headers, forms, JSON, status codes, upload transport and safe errors |
 | js/navigation.js | View switching, enter and leave hooks, theme, mobile menu, focus |
 | js/auth.js | Registration, verification resend, login and logout. Verification links still open the API |
@@ -325,7 +347,7 @@ From the repository root, run the frontend checks with Node 24 (no package insta
 node --test tests/config.test.js
 ```
 
-For PostgreSQL and Chrome, follow the first shell block in [BASELINE.md](BASELINE.md#reproduce-locally) using a new temporary cluster. In the same shell, before starting either manual server, run the opt-in browser suite. It uses the existing pytest fixtures, a temporary Chrome profile, intercepted mail and simulated upload responses. The local server on port 5500 forwards requests to the FastAPI test client. No separate API server is needed. Set `CHROME` to an existing Chrome executable if it is outside the default macOS location.
+For PostgreSQL and Chrome, follow the first shell block in [BASELINE.md](BASELINE.md#reproduce-locally) using a new temporary cluster. In the same shell, before starting either manual server, run the opt-in browser suite. It uses the existing pytest fixtures, a temporary Chrome profile, intercepted mail and real browser-local photo storage. The test server uses a free loopback port and forwards requests to the FastAPI test client. Only the test copy of the browser configuration accepts that temporary port. No separate API server is needed. Set `CHROME` to an existing Chrome executable if it is outside the default macOS location.
 
 ```sh
 "$root/venv/bin/python" -m pytest -q "$root/tests/browser_smoke.py"
@@ -344,8 +366,8 @@ PY
 ```
 
 1. Log in, check that Network shows local requests only, toggle the theme and reload. Visit every sidebar and mobile menu item.
-2. Preview two photos, cycle and clear them. Publish a text trip with location, dates and tags. Like, comment, bookmark, search by tag, open Saved and close the modal with Escape. Check one write per action.
-3. Edit your profile, check the trip grid, and use a second disposable account for follow, chat, unread history, mobile back and notifications. Edit and delete only your synthetic post. Log out and check for a quiet Network panel.
+2. Preview two photos, cycle through them, remove one and clear the rest. Publish a text trip with an optional trip type and tags. Confirm that Create and Edit omit location and dates, including in the Network request bodies. Like, comment, bookmark, search by tag, open Saved and close the modal with Escape. Check one write per action.
+3. Edit your profile home country, check the trip grid and modal for empty location rows, and use a second disposable account for follow, chat, unread history, mobile back and notifications. Edit and delete only your synthetic post. Log out and check for a quiet Network panel.
 4. Block one view request in browser developer tools and reload. Check that startup offers Reload without initializing partial views. Unblock the request and retry.
 5. Stop the test servers and exit the disposable shell to stop PostgreSQL.
 

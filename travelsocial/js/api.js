@@ -1,4 +1,5 @@
-import { apiOrigin, uploadsEnabled } from "./config.js";
+import { apiOrigin, localMode } from "./config.js?v=02-media";
+import { storeLocal } from "./local-media.js?v=02-media";
 
 export const session = {
     get token() { return localStorage.getItem("token"); },
@@ -47,7 +48,7 @@ export async function request(path, { method = "GET", body, anonymous = false, s
 export const post = (path, body) => request(path, { method: "POST", body });
 
 export async function uploadMedia(file) {
-    if (!uploadsEnabled()) throw new Error("External uploads are disabled locally.");
+    if (localMode()) return storeLocal(file);
     const body = new FormData();
     body.append("file", file);
     body.append("upload_preset", "vortex_upload");
@@ -56,6 +57,8 @@ export async function uploadMedia(file) {
     });
     if (!result.ok) throw new Error("Upload failed. Please try again.");
     const { secure_url } = await result.json();
-    if (!secure_url || new URL(secure_url).protocol !== "https:") throw new Error("Invalid upload.");
+    if (typeof secure_url !== "string" ||
+        !secure_url.startsWith("https://res.cloudinary.com/x1x2g1sa/image/upload/") ||
+        secure_url.includes("__vortex_photos__")) throw new Error("Invalid upload.");
     return secure_url;
 }

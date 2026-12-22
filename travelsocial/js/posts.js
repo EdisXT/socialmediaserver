@@ -1,6 +1,6 @@
-import { post, request, uploadMedia } from "./api.js";
-import { uploadsEnabled } from "./config.js";
-import { button, byId, el, submit } from "./utils/dom.js";
+import { post, request, uploadMedia } from "./api.js?v=02-media";
+import { localMode } from "./config.js?v=02-media";
+import { button, byId, el, submit } from "./utils/dom.js?v=02-media";
 
 async function compressImage(file) {
     if (file.size <= 8 * 1024 * 1024) return file;
@@ -18,8 +18,10 @@ async function compressImage(file) {
 
 function initPreview(input) {
     const container = byId("image-preview-container");
+    const remove = byId("remove-image-button");
     let urls = [];
-    function refresh() {
+    let index = 0;
+    function refresh(initial = 0) {
         urls.forEach(url => URL.revokeObjectURL(url));
         urls = Array.from(input.files, file => URL.createObjectURL(file));
         container.replaceChildren();
@@ -31,7 +33,7 @@ function initPreview(input) {
         img.alt = "Selected trip photo";
         const carousel = el("div", "create-preview-carousel", img);
         const count = el("div", "create-preview-carousel-counter");
-        let index = 0;
+        index = Math.min(initial, urls.length - 1);
         function move(step) {
             index = (index + step + urls.length) % urls.length;
             img.src = urls[index];
@@ -44,10 +46,20 @@ function initPreview(input) {
         move(0);
         container.append(carousel);
     }
-    input.onchange = refresh;
+    input.onchange = () => refresh();
+    remove.onclick = () => {
+        const keep = new DataTransfer();
+        Array.from(input.files).forEach((file, i) => {
+            if (i !== index) keep.items.add(file);
+        });
+        input.files = keep.files;
+        refresh(index);
+        if (!input.files.length) byId("select-photos").focus();
+    };
     byId("clear-images-button").onclick = () => {
         input.value = "";
         refresh();
+        byId("select-photos").focus();
     };
     return refresh;
 }
@@ -56,19 +68,20 @@ export function initPosts(navigate) {
     const form = byId("create-post-form");
     const input = byId("post-image");
     const refresh = initPreview(input);
-    const status = el("p");
-    status.role = "status";
-    form.querySelector(".create-details-panel").append(status);
+    if (localMode()) {
+        byId("photo-hint").textContent = "Optional. Test photos stay in this browser on this local site.";
+    }
+    const status = byId("create-status");
     submit(form, status, async () => {
         const files = [...input.files];
-        if (files.length && !uploadsEnabled()) {
-            throw new Error("External uploads are disabled locally. Remove photos to publish a text post.");
-        }
-        const fields = ["title", "content", "country", "city", "trip_type", "start_date", "end_date"];
-        const body = { published: true };
-        for (const key of fields) body[key] = byId("post-" + key.replace("_", "-")).value || null;
+        const body = {
+            title: byId("post-title").value,
+            content: byId("post-content").value,
+            trip_type: byId("post-trip-type").value.trim() || null,
+            published: true
+        };
         const tags = new Set(byId("post-tags").value.split(",").map(tag => tag.trim().toLowerCase()).filter(Boolean));
-        status.textContent = files.length ? "Uploading photos…" : "Publishing…";
+        status.textContent = files.length ? "Saving photos…" : "Publishing…";
         const urls = await Promise.all(files.map(async file => uploadMedia(await compressImage(file))));
         const created = await post("/posts/", { ...body, image_url: urls[0] || null });
         form.reset();
@@ -88,14 +101,12 @@ export function initPosts(navigate) {
 }
 
 export async function editPost(item) {
-    const { title, content, country, city, trip_type, start_date, end_date, image_url, published } = item;
-    const body = { title, content, country, city, trip_type, start_date, end_date, image_url, published };
-    for (const key of ["title", "content", "country", "city"]) {
-        const value = prompt("Edit " + (key === "content" ? "description" : key) + ":", body[key] || "");
-        if (value === null) return false;
-        body[key] = value || (["country", "city"].includes(key) ? null : "");
-    }
-    await request("/posts/" + item.id, { method: "PUT", body });
+    const title = prompt("Edit title:", item.title);
+    if (title === null) return false;
+    const content = prompt("Edit description:", item.content);
+    if (content === null) return false;
+    // Leave the current media, trip type and publication state on the server.
+    await request("/posts/" + item.id, { method: "PUT", body: { title, content } });
     return true;
 }
 
