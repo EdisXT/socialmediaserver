@@ -1,7 +1,7 @@
-import { localMode } from "../config.js?v=02-media";
-import { localPhotoPrefix, storeLocal } from "../local-media.js?v=02-media";
-import { post, request } from "../api.js?v=02-media";
-import { activate, button, el, imageUrl, picture, reader, run, submit } from "../utils/dom.js?v=02-media";
+import { localMode } from "../config.js?v=03-feed";
+import { localPhotoPrefix, storeLocal } from "../local-media.js?v=03-feed";
+import { post, request } from "../api.js?v=03-feed";
+import { activate, button, el, imageUrl, picture, reader, run, submit } from "../utils/dom.js?v=03-feed";
 
 export function photos(item) {
     const urls = [...(item.images || []).map(image => image.image_url), ...(item.image_urls || []), item.image_url];
@@ -136,6 +136,11 @@ function feedCard(card, item, urls, data, author, context) {
             menu.append(option);
         }
         header.append(el("div", "post-menu-wrapper", toggle, menu));
+    } else {
+        const following = data.is_following_owner;
+        const follow = button("feed-button feed-follow", following ? "Unfollow" : "Follow", () =>
+            run(follow, status, () => context.setFollowing(author.id, !following)));
+        header.append(follow);
     }
     card.append(header);
     if (urls.length) card.append(carousel(item, urls));

@@ -20,11 +20,14 @@ def test_browser(client, session, test_user, test_user2, tmp_path, width, monkey
     user = session.get(models.User, test_user["id"])
     user.is_verified = True
     peer = session.get(models.User, test_user2["id"])
+    peer.is_verified = True
     peer.username = 'traveler <img src=x onerror="window.injected=1">'
     peer.profile_picture = "javascript:alert(1)"
     remote = "https://res.cloudinary.com/x1x2g1sa/image/upload/v123/archive.jpg"
     session.add(models.Post(id=900, user_id=peer.id, title="Offline archive", content="Old trip",
                             image_url=remote, images=[models.PostImage(image_url=remote)]))
+    session.add_all(models.Post(id=i, user_id=peer.id, title=f"Archive {i}", content=peer.username)
+                    for i in range(890, 900))
     session.add(models.Message(sender_id=peer.id, receiver_id=user.id, content=peer.username))
     session.add(models.Notification(actor_id=peer.id, user_id=user.id, type="message"))
     session.commit()

@@ -52,7 +52,7 @@ Users can:
 * Comment on posts
 * Bookmark posts
 * Follow and unfollow users
-* View a personalized following feed
+* See your own and followed posts first, with recommendations when Home is sparse
 * Explore travel posts
 * Send direct messages
 * View conversation history
@@ -172,6 +172,18 @@ Major API areas include:
 The API handles request validation using Pydantic schemas and communicates with PostgreSQL through SQLAlchemy.
 
 FastAPI also provides interactive API documentation while the application is running.
+
+### Home and Explore
+
+Home loads `GET /posts/feed` first. It includes your own posts (including unpublished ones) and published posts from people you follow, newest first with descending ID as the tie-break. With fewer than ten posts on the first page, Home requests `GET /posts/recommended`. This separate section shows published posts by other authors you do not follow. There are no automatic follows or generated posts.
+
+Recommendations put posts from the past 30 days (UTC) ahead of older posts. Within each group they sort by likes, creation time and ID, all descending. Both authenticated feeds return lists of `PostOut` with public author data, tags, images, vote and comment counts, and viewer flags. Both accept `limit` (default 10, range 1–50) and `skip` (default 0, minimum 0). Out-of-range values now return 422 on the existing feed too.
+
+Each section has its own offset and retry. Ranking may change between requests as votes, posts or the UTC cutoff change. The UI suppresses duplicate IDs. Reopen Home to reset both pages and see changes. Following or unfollowing refreshes Home automatically when visible.
+
+Explore loads the newest results once on first open. Submit the form to search, change sort order or refresh results. Both `GET /posts/` (including profile and search results) and `GET /posts/explore` use the same publication rule as Home and include the viewer’s own unpublished posts. The separate Explore endpoint now returns the full typed wrapper.
+
+**Before release** review draft access separately. Direct post, bookmark, image, comment and tag reads still lack a consistent publication check. Likes, comments and bookmarks can target unpublished posts. Tag attachment and removal also lack post ownership checks. This change limits feed and discovery visibility only.
 
 ### Post API compatibility
 
@@ -306,9 +318,9 @@ curl --head http://127.0.0.1:5500/views/missing.html
 | js/config.js, js/api.js | Exact origins and upload policy, then token storage, bearer headers, forms, JSON, status codes, upload transport and safe errors |
 | js/navigation.js | View switching, enter and leave hooks, theme, mobile menu, focus |
 | js/auth.js | Registration, verification resend, login and logout. Verification links still open the API |
-| js/feed.js, js/components/post-card.js | Home refresh and owner actions, shared feed/search/saved rendering, photos, likes, comments, bookmarks and profile links |
+| js/feed.js, js/components/post-card.js | Home paging, recommendations, follows, owner actions, shared feed/search/saved rendering, photos, likes, comments, bookmarks and profile links |
 | js/posts.js | Composer, local previews, compression, image and tag attachment, editing and deletion |
-| js/explore.js | Trip search, sort and traveler search on form submission |
+| js/explore.js | First-open discovery, trip search, sort and traveler search |
 | js/profiles.js | Own and traveler profiles, edit and avatar controls, follows, trips, modal and handoff to Messages |
 | js/messages.js | Inbox, search, selection, REST history and send, unread divider, mobile back and profile link |
 | js/notifications.js, js/saved.js | Notification count/list/read controls and bookmarked trip refresh/removal |
@@ -317,7 +329,7 @@ curl --head http://127.0.0.1:5500/views/missing.html
 | css/{auth,create,explore,feed,messages,notifications,profile,saved}.css | Corresponding feature styles and breakpoints, including modal styles in profile.css |
 | images/ | Existing local artwork |
 
-Before this split the page loaded config, auth, posts, profiles, feed, notifications, messages, saved and navigation as classic scripts. The archived all-in-one script repeated API, token and form declarations, profile and post actions, notifications, chat, carousel and login handlers. Its old manual profile and inbox buttons had no matching elements. Navigation and inbox entry now own those loads. The profile Message button hands off to one conversation loader. No second document handler opens the same conversation. Notifications retain the signed-in ten-second count refresh. Explore still waits for a search.
+Before this split the page loaded config, auth, posts, profiles, feed, notifications, messages, saved and navigation as classic scripts. The archived all-in-one script repeated API, token and form declarations, profile and post actions, notifications, chat, carousel and login handlers. Its old manual profile and inbox buttons had no matching elements. Navigation and inbox entry now own those loads. The profile Message button hands off to one conversation loader. No second document handler opens the same conversation. Notifications retain the signed-in ten-second count refresh. Explore loads posts on first open and keeps its results when revisited.
 
 ## Database Migrations
 

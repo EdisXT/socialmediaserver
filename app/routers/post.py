@@ -1,10 +1,13 @@
-from fastapi import FastAPI, Response, status, HTTPException, Depends, APIRouter
+from datetime import datetime, timedelta, timezone
 from typing import List, Optional
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session, selectinload
+
 from .. import models, schemas, oauth2
 from ..database import get_db
-from sqlalchemy import func, or_
-        
+
 router = APIRouter(
     prefix="/posts",
     tags=['Posts']
@@ -20,6 +23,46 @@ def create_posts(post : schemas.PostCreate,
     db.commit()
     db.refresh(new_post)
     return new_post
+
+
+def _following(db: Session, viewer: int):
+    return db.query(models.Follow).filter(
+        models.Follow.follower_id == viewer,
+        models.Follow.following_id == models.Post.user_id,
+    ).exists()
+
+
+def _visible_posts(db: Session, viewer: int):
+    # Only votes participate in the aggregate. Loading collections separately
+    # keeps multiple images, tags and comments from multiplying vote counts.
+    bookmarked = db.query(models.Bookmark).filter(
+        models.Bookmark.user_id == viewer, models.Bookmark.post_id == models.Post.id
+    ).exists()
+    comments = db.query(func.count(models.Comment.id)).filter(
+        models.Comment.post_id == models.Post.id
+    ).scalar_subquery()
+    return (
+        db.query(
+            models.Post,
+            func.count(models.Vote.post_id).label("votes"),
+            func.coalesce(func.bool_or(models.Vote.user_id == viewer), False).label("is_liked"),
+            bookmarked.label("is_bookmarked"),
+            comments.label("comments_count"),
+            _following(db, viewer).label("is_following_owner"),
+        )
+        .options(
+            selectinload(models.Post.owner).load_only(models.User.id, models.User.username, models.User.profile_picture),
+            selectinload(models.Post.images),
+            selectinload(models.Post.tags),
+        )
+        .outerjoin(models.Vote, models.Vote.post_id == models.Post.id)
+        .filter(or_(models.Post.published.is_(True), models.Post.user_id == viewer))
+        .group_by(models.Post.id)
+    )
+
+
+_NEWEST = (models.Post.created_at.desc(), models.Post.id.desc())
+
 
 @router.get('/', response_model=List[schemas.PostOut])
 def get_posts(
@@ -38,29 +81,7 @@ def get_posts(
     """
     clean_search = search.strip().removeprefix("#").strip()
 
-    query = db.query(
-        models.Post,
-        func.count(models.Vote.post_id).label("votes"),
-        func.coalesce(
-            func.bool_or(
-                models.Vote.user_id == current_user.id
-            ),
-            False
-        ).label("is_liked"),
-        db.query(models.Bookmark).filter(
-            models.Bookmark.post_id == models.Post.id,
-            models.Bookmark.user_id == current_user.id
-        ).exists().label("is_bookmarked"),
-        db.query(func.count(models.Comment.id)).filter(
-            models.Comment.post_id == models.Post.id
-        ).scalar_subquery().label("comments_count"),
-        db.query(models.Follow).filter(
-            models.Follow.follower_id == current_user.id,
-            models.Follow.following_id == models.Post.user_id
-        ).exists().label("is_following_owner")
-    ).outerjoin(
-        models.Vote, models.Vote.post_id == models.Post.id
-    ).group_by(models.Post.id)
+    query = _visible_posts(db, current_user.id)
 
     if clean_search:
         pattern = f"%{clean_search}%"
@@ -76,98 +97,60 @@ def get_posts(
         query = query.filter(models.Post.trip_type.ilike(f"%{trip_type}%"))
 
     if sort == "oldest":
-        query = query.order_by(models.Post.created_at.asc())
+        query = query.order_by(models.Post.created_at.asc(), models.Post.id.asc())
     elif sort == "most_liked":
-        query = query.order_by(func.count(models.Vote.post_id).desc())
+        query = query.order_by(func.count(models.Vote.post_id).desc(), *_NEWEST)
     else:
-        query = query.order_by(models.Post.created_at.desc())
+        query = query.order_by(*_NEWEST)
+    return query.limit(limit).offset(skip).all()
 
-    posts = query.limit(limit).offset(skip).all()
 
-    return posts
-
-@router.get('/feed', response_model=List[schemas.PostOut])
+@router.get("/feed", response_model=list[schemas.PostOut])
 def get_feed(
     db: Session = Depends(get_db),
-    current_user: int = Depends(oauth2.get_current_user),
-    limit: int = 10,
-    skip: int = 0
+    current_user: models.User = Depends(oauth2.get_current_user),
+    limit: int = Query(10, ge=1, le=50),
+    skip: int = Query(0, ge=0),
 ):
-    followed_user_ids = db.query(models.Follow.following_id).filter(
-    models.Follow.follower_id == current_user.id
-)
-
-    posts = db.query(
-    models.Post,
-    func.count(models.Vote.post_id).label("votes"),
-    func.coalesce(
-        func.bool_or(models.Vote.user_id == current_user.id),
-        False
-    ).label("is_liked"),
-    db.query(models.Bookmark).filter(
-    models.Bookmark.post_id == models.Post.id,
-    models.Bookmark.user_id == current_user.id
-).exists().label("is_bookmarked"),
-
-db.query(func.count(models.Comment.id)).filter(
-    models.Comment.post_id == models.Post.id
-).scalar_subquery().label("comments_count"),
-
-db.query(models.Follow).filter(
-    models.Follow.follower_id == current_user.id,
-    models.Follow.following_id == models.Post.user_id
-).exists().label("is_following_owner")
-
-).join(
-    models.Vote,
-    models.Vote.post_id == models.Post.id,
-    isouter=True
-).filter(
-    or_(
-        models.Post.user_id.in_(followed_user_ids),
-        models.Post.user_id == current_user.id
+    viewer = current_user.id
+    return (
+        _visible_posts(db, viewer)
+        .filter(or_(models.Post.user_id == viewer, _following(db, viewer)))
+        .order_by(*_NEWEST)
+        .limit(limit).offset(skip).all()
     )
-).group_by(
-    models.Post.id
-).order_by(
-    models.Post.created_at.desc()
-).limit(limit).offset(skip).all()
 
-    return posts
 
-@router.get('/explore')
+@router.get("/recommended", response_model=list[schemas.PostOut])
+def get_recommended(
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(oauth2.get_current_user),
+    limit: int = Query(10, ge=1, le=50),
+    skip: int = Query(0, ge=0),
+):
+    viewer = current_user.id
+    cutoff = datetime.now(timezone.utc) - timedelta(days=30)
+    return (
+        _visible_posts(db, viewer)
+        .filter(models.Post.user_id != viewer, ~_following(db, viewer))
+        .order_by(
+            (models.Post.created_at >= cutoff).desc(),
+            func.count(models.Vote.post_id).desc(),
+            *_NEWEST,
+        )
+        .limit(limit).offset(skip).all()
+    )
+
+
+@router.get("/explore", response_model=list[schemas.PostOut])
 def explore_posts(
     db: Session = Depends(get_db),
-    current_user: int = Depends(oauth2.get_current_user),
+    current_user: models.User = Depends(oauth2.get_current_user),
     limit: int = 20,
-    skip: int = 0
+    skip: int = 0,
 ):
-    results = db.query(
-        models.Post,
-        func.count(models.Vote.post_id).label("votes")
-    ).options(selectinload(models.Post.images)).join(
-        models.Vote,
-        models.Vote.post_id == models.Post.id,
-        isouter=True
-    ).group_by(
-        models.Post.id
-    ).order_by(
-        models.Post.created_at.desc()
-    ).limit(
-        limit
-    ).offset(
-        skip
-    ).all()
+    return _visible_posts(db, current_user.id).order_by(*_NEWEST).limit(limit).offset(skip).all()
 
-    posts = []
-
-    for post, votes in results:
-        posts.append({
-            "Post": post,
-            "votes": votes
-        })
-
-    return posts
 
 @router.get('/{id}', response_model=schemas.Post)
 def get_post(

@@ -1,4 +1,4 @@
-import { localMode } from "./config.js?v=02-media";
+import { localMode } from "./config.js?v=03-feed";
 
 // These paths are Cache Storage keys only. Never request them over HTTP.
 export const localPhotoPrefix = "/__vortex_photos__/";

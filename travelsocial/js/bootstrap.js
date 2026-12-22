@@ -1,6 +1,6 @@
 // A static import failure prevents the importing module itself from running.
 // Keep recovery independent of the application dependency graph.
-import("./app.js?v=02-media").then(app => app.start()).catch(() => {
+import("./app.js?v=03-feed").then(app => app.start()).catch(() => {
     const error = document.createElement("p");
     error.role = "alert";
     error.textContent = "Vortex could not load. Reload the page. If this persists, try a hard refresh. ";

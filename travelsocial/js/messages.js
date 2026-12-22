@@ -1,5 +1,5 @@
-import { post, request } from "./api.js?v=02-media";
-import { activate, avatar, button, byId, el, reader, submit } from "./utils/dom.js?v=02-media";
+import { post, request } from "./api.js?v=03-feed";
+import { activate, avatar, button, byId, el, reader, submit } from "./utils/dom.js?v=03-feed";
 
 const time = value => new Date(value).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 

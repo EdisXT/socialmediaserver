@@ -1,4 +1,4 @@
-import { localKey, localPhotoPrefix, readLocal } from "../local-media.js?v=02-media";
+import { localKey, localPhotoPrefix, readLocal } from "../local-media.js?v=03-feed";
 
 export const byId = id => document.getElementById(id);
 
@@ -84,7 +84,7 @@ export function avatar(user, prefix = "") {
 export function reader(target) {
     let current;
     function cancel() { current?.abort(); }
-    async function load(read, render) {
+    async function load(read, render, onError = error => { target.textContent = error.message; }) {
         cancel();
         current = new AbortController();
         const { signal } = current;
@@ -92,7 +92,7 @@ export function reader(target) {
             const data = await read(signal);
             if (!signal.aborted) render(data);
         } catch (error) {
-            if (!signal.aborted) target.textContent = error.message;
+            if (!signal.aborted) onError(error);
         }
     }
     return { load, cancel };

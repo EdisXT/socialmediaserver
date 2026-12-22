@@ -1,5 +1,5 @@
-import { apiOrigin, localMode } from "./config.js?v=02-media";
-import { storeLocal } from "./local-media.js?v=02-media";
+import { apiOrigin, localMode } from "./config.js?v=03-feed";
+import { storeLocal } from "./local-media.js?v=03-feed";
 
 export const session = {
     get token() { return localStorage.getItem("token"); },

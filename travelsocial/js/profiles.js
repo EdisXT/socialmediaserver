@@ -1,6 +1,6 @@
-import { request, uploadMedia } from "./api.js?v=02-media";
-import { photos, postPhoto } from "./components/post-card.js?v=02-media";
-import { activate, avatar, button, byId, el, imageUrl, setImage, reader, run, submit } from "./utils/dom.js?v=02-media";
+import { request, uploadMedia } from "./api.js?v=03-feed";
+import { photos, postPhoto } from "./components/post-card.js?v=03-feed";
+import { activate, avatar, button, byId, el, imageUrl, setImage, reader, run, submit } from "./utils/dom.js?v=03-feed";
 
 export function initModal() {
     const modal = byId("profile-post-modal");
@@ -139,7 +139,7 @@ function initEditor(refresh) {
     };
 }
 
-export function initProfiles(navigate, open) {
+export function initProfiles(navigate, open, setFollowing) {
     const mine = byId("my-profile-container");
     const other = byId("profile-container");
     const trips = byId("profile-trips-container");
@@ -163,7 +163,7 @@ export function initProfiles(navigate, open) {
             const status = el("p");
             const follow = button("follow-button", user.is_following ? "Unfollow" : "Follow", () =>
                 run(follow, status, async () => {
-                    await request("/users/" + user.id + "/follow", { method: user.is_following ? "DELETE" : "POST" });
+                    await setFollowing(user.id, !user.is_following);
                     if (active === user.id) enter(user.id);
                 }));
             other.replaceChildren(el("div", "profile-card", avatar(user, "traveler-profile-picture"),

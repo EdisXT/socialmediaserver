@@ -33,6 +33,15 @@
                 assert(!(key in payload), "Retired field sent: " + key);
             }
         }
+        if (sessionStorage.phase === "app") {
+            if ((pathname === "/posts/feed" && count("GET /posts/feed") === 1) ||
+                (pathname === "/posts/recommended" && count("GET /posts/recommended") === 1)) {
+                return Response.json({ detail: unsafe }, { status: 503 });
+            }
+            if (pathname === "/posts/recommended" && count("GET /posts/recommended") === 2) {
+                return Response.json([]);
+            }
+        }
         if (search === "?query=error") return Response.json({ detail: unsafe }, { status: 400 });
         const response = await local("/__api" + pathname + search, options);
         if (options.method === "GET" && response.ok &&
@@ -45,6 +54,10 @@
                 item.city = "Hidden historic city";
                 item.start_date = "2005-01-01";
                 item.end_date = "2005-01-02";
+            }
+            if (pathname === "/posts/recommended" && search.includes("skip=10")) {
+                // A previously displayed post shifts onto page two after re-ranking.
+                rows.push({ ...rows[0], Post: { ...rows[0].Post, id: 900 } });
             }
             return Response.json(rows);
         }
@@ -91,6 +104,28 @@
         assert([...document.styleSheets].length >= 11, "Missing CSS");
         const ids = [...document.querySelectorAll("[id]")].map(node => node.id);
         assert(new Set(ids).size === ids.length && document.querySelectorAll(".app-view").length === 8, "view IDs");
+        if (sessionStorage.phase === "second-login") {
+            assert(!localStorage.token && !calls.length, "First logout");
+            sessionStorage.phase = "second-home";
+            fill("#email", "hello22@example.com");
+            fill("#password", "password123");
+            submit("#login-form");
+            return;
+        }
+        if (sessionStorage.phase === "second-home") {
+            await contains(".feed-status", "More posts");
+            assert(!count("GET /posts/recommended") && !$(".feed-follow"), "Owner-only full page");
+            go("explore");
+            await contains("#explore-results", "Offline archive");
+            fill("#explore-search", "Text only");
+            fill("#explore-sort", "oldest");
+            submit("#explore-form");
+            await contains("#explore-results", "No photos");
+            assert(!window.injected, "Unsafe exploration results");
+            sessionStorage.phase = "logout";
+            click("#sidebar-logout-button");
+            return;
+        }
         if (sessionStorage.phase === "logout") {
             assert(!localStorage.token && !calls.length && !$("#auth-view").hidden, "Logout");
             return finish("passed");
@@ -117,7 +152,46 @@
             return;
         }
         if (sessionStorage.phase === "app") {
+            await contains(".feed-status", unsafe);
+            assert(!$("#feed img") && !count("GET /posts/recommended"), "Primary error handling");
+            click(".feed-status button");
+            await contains(".feed-status", "load recommendations");
+            click(".feed-status button");
             await contains("#feed", "No posts");
+            assert(count("GET /posts/feed") === 2 && !$("#feed h3"), "Independent retry and empty state");
+            assert(document.querySelectorAll(".feed-status button").length === 2, "Empty actions");
+            go("home");
+            await contains(".feed-section > h3", "Recommended");
+            await contains(".post-title", "Offline archive");
+            assert(document.documentElement.scrollWidth <= innerWidth, "Recommendation overflow");
+            click(".feed-status button");
+            await wait('#feed [data-post-id="890"]');
+            assert(document.querySelectorAll("#feed article").length === 11, "Recommendation dedupe");
+            click(".like-button");
+            await contains(".like-count", "1 likes");
+            click(".bookmark-button");
+            await contains(".bookmark-button", "▰");
+            fill(".comment-input", unsafe);
+            submit(".comment-form");
+            await contains(".comment-text", unsafe);
+            const beforeFollow = count("GET /posts/recommended");
+            click(".feed-follow");
+            document.querySelectorAll(".feed-follow")[1].click();
+            await contains(".feed-section > h3", "Following");
+            await contains(".feed-follow", "Unfollow");
+            assert($(".like-button").getAttribute("aria-pressed") === "true" &&
+                $(".bookmark-button").getAttribute("aria-pressed") === "true", "Viewer flags after follow");
+            click(".feed-status button");
+            await wait('#feed [data-post-id="890"]');
+            assert(document.querySelectorAll("#feed article").length === 11 &&
+                count("GET /posts/recommended") === beforeFollow, "Full primary should not request fallback");
+            click(".bookmark-button");
+            await contains(".bookmark-button", "▱");
+            click(".feed-follow");
+            await contains(".feed-section > h3", "Recommended");
+            assert(count("POST /users/2/follow") === 1 && count("DELETE /users/2/follow") === 1, "Follow writes");
+            click(".post-username");
+            await contains("#traveler-profile-section", unsafe);
             assert(!count("GET /messages/conversations"), "Hidden inbox fetch");
             click("#theme-toggle-button");
             assert(document.body.classList.contains("dark-mode"), "Dark mode");
@@ -146,6 +220,8 @@
             return;
         }
         await loaded(".carousel-image");
+        await contains("#feed", "Recommended");
+        assert(document.querySelectorAll("#feed .feed-section").length === 2, "Sparse primary sections");
         click(".carousel-right");
         await contains(".carousel-counter", "2 / 2");
         await loaded(".carousel-image", 33);
@@ -194,6 +270,10 @@
         await contains("#my-profile-container", "Norway");
         await loaded("#my-profile-container img");
         go("explore");
+        await contains("#explore-results", "Offline archive");
+        const searches = count("GET /posts/");
+        go("explore");
+        assert(searches === count("GET /posts/"), "Redundant initial Explore load");
         fill("#explore-search", "no results");
         submit("#explore-form");
         await contains("#explore-results", "No trips found");
@@ -277,21 +357,21 @@
         window.confirm = () => true;
         click(".post-menu-button");
         click(".post-menu-delete");
-        await contains("#feed", "No posts");
+        await contains(".feed-section > h3", "Recommended");
         assert(count("PUT /posts/1") === 1 && count("DELETE /posts/1") === 1, "Owner writes");
         fill("#post-title", "No photos");
         fill("#post-content", "Text only");
         go("create");
         submit("#create-post-form");
         await contains(".post-title", "No photos");
-        assert(!$(".carousel-image") && !count("POST /posts/2/images"), "Text-only trip");
+        assert(!$('#feed [data-post-id="2"] .carousel-image') && !count("POST /posts/2/images"), "Text-only trip");
         go("profile");
         await wait("#profile-trips-section:not([hidden]) .profile-trip-card");
         click(".profile-trip-card");
         await contains("#profile-post-modal-title", "No photos");
         click("#close-profile-post-modal");
         click("#theme-toggle-button");
-        sessionStorage.phase = "logout";
+        sessionStorage.phase = "second-login";
         click("#sidebar-logout-button");
     }
     window.addEventListener("load", () => check().catch(error => finish(error.message)));
