@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Session, selectinload
 
+from ..post_access import require_post, visible_to
 from .. import models, schemas, oauth2
 from ..database import get_db
 
@@ -56,7 +57,7 @@ def _visible_posts(db: Session, viewer: int):
             selectinload(models.Post.tags),
         )
         .outerjoin(models.Vote, models.Vote.post_id == models.Post.id)
-        .filter(or_(models.Post.published.is_(True), models.Post.user_id == viewer))
+        .filter(visible_to(viewer))
         .group_by(models.Post.id)
     )
 
@@ -68,10 +69,10 @@ _NEWEST = (models.Post.created_at.desc(), models.Post.id.desc())
 def get_posts(
     db: Session = Depends(get_db),
     current_user: int = Depends(oauth2.get_current_user),
-    limit: int = 10,
-    skip: int = 0,
-    search: str = "",
-    trip_type: Optional[str] = None,
+    limit: int = Query(10, ge=1, le=100),
+    skip: int = Query(0, ge=0),
+    search: schemas.DatabaseText = "",
+    trip_type: Optional[schemas.DatabaseText] = None,
     sort: Optional[str] = "newest",
     user_id: Optional[int] = None
 ):
@@ -146,144 +147,64 @@ def get_recommended(
 def explore_posts(
     db: Session = Depends(get_db),
     current_user: models.User = Depends(oauth2.get_current_user),
-    limit: int = 20,
-    skip: int = 0,
+    limit: int = Query(20, ge=1, le=100),
+    skip: int = Query(0, ge=0),
 ):
     return _visible_posts(db, current_user.id).order_by(*_NEWEST).limit(limit).offset(skip).all()
 
 
-@router.get('/{id}', response_model=schemas.Post)
-def get_post(
-    id: int,
-    db: Session = Depends(get_db),
-    current_user: int = Depends(oauth2.get_current_user)
-):
-    post = db.query(models.Post).filter(
-        models.Post.id == id
-    ).first()
+@router.get("/{id}", response_model=schemas.Post)
+def get_post(id: int, db: Session = Depends(get_db),
+             current_user: models.User = Depends(oauth2.get_current_user)):
+    return require_post(db, id, current_user.id)
 
-    if not post:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Post with id {id} does not exist"
-        )
 
+@router.delete("/{id}", status_code=204)
+def delete_post(id: int, db: Session = Depends(get_db),
+                current_user: models.User = Depends(oauth2.get_current_user)):
+    require_post(db, id, current_user.id, owner=True)
+    # Preserve the existing database cascade semantics.
+    db.query(models.Post).filter_by(id=id).delete(synchronize_session=False)
+    db.commit()
+    return Response(status_code=204)
+
+
+@router.put("/{id}", response_model=schemas.Post)
+def update_post(id: int, updated_post: schemas.PostCreate, db: Session = Depends(get_db),
+                current_user: models.User = Depends(oauth2.get_current_user)):
+    post = require_post(db, id, current_user.id, owner=True)
+    for key, value in updated_post.model_dump(exclude_unset=True).items():
+        setattr(post, key, value)
+    db.commit()
+    db.refresh(post)
     return post
 
-@router.delete('/{id}', status_code=status.HTTP_204_NO_CONTENT)
-def delete_post(id: int,
-                 db : Session = Depends(get_db),
-                   current_user: int = Depends(oauth2.get_current_user)): 
-    post_query = db.query(models.Post).filter(models.Post.id == id)
 
-    post = post_query.first()
-    if post == None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
-                             detail=f"post with the id {id} does not exist")
-    if post.user_id != current_user.id:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
-                             detail="not authorized to preform requested action")
-    post_query.delete(synchronize_session = False)
+@router.post("/{post_id}/images", status_code=201, response_model=schemas.PostImageDetail)
+def add_post_image(post_id: int, image: schemas.PostImageCreate, db: Session = Depends(get_db),
+                   current_user: models.User = Depends(oauth2.get_current_user)):
+    require_post(db, post_id, current_user.id, owner=True)
+    row = models.PostImage(post_id=post_id, image_url=image.image_url)
+    db.add(row)
     db.commit()
+    db.refresh(row)
+    return row
 
-    
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
-@router.put('/{id}', response_model=schemas.Post)
-def update_post(id: int,
-                 updated_post: schemas.PostCreate,
-                   db : Session = Depends(get_db),
-                     current_user: int = Depends(oauth2.get_current_user)):
-    post_query = db.query(models.Post).filter(models.Post.id == id)
-    post = post_query.first()
-    if post == None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
-                             detail=f"post with the id {id} does not exist")
-    if post.user_id != current_user.id:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
-                             detail="not authorized to preform requested action")
-    post_query.update(updated_post.model_dump(exclude_unset=True), synchronize_session=False)
-    db.commit()
+@router.get("/{post_id}/images", response_model=list[schemas.PostImageDetail])
+def get_post_images(post_id: int, db: Session = Depends(get_db),
+                    current_user: models.User = Depends(oauth2.get_current_user)):
+    require_post(db, post_id, current_user.id)
+    return db.query(models.PostImage).filter_by(post_id=post_id).order_by(models.PostImage.id).all()
 
-    return post_query.first()
 
-@router.post("/{post_id}/images", status_code=status.HTTP_201_CREATED)
-def add_post_image(
-    post_id: int,
-    image: schemas.PostImageCreate,
-    db: Session = Depends(get_db),
-    current_user: int = Depends(oauth2.get_current_user)
-):
-    post = db.query(models.Post).filter(
-        models.Post.id == post_id
-    ).first()
-
-    if not post:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Post does not exist"
-        )
-
-    if post.user_id != current_user.id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Not authorized to add images to this post"
-    )
-
-    new_image = models.PostImage(
-    post_id=post_id,
-    image_url=image.image_url
-)
-
-    db.add(new_image)
-    db.commit()
-    db.refresh(new_image)
-
-    return new_image
-
-@router.get("/{post_id}/images")
-def get_post_images(
-    post_id: int,
-    db: Session = Depends(get_db),
-    current_user: int = Depends(oauth2.get_current_user)
-):
-    images = db.query(models.PostImage).filter(
-        models.PostImage.post_id == post_id
-    ).all()
-
-    return images
-
-@router.delete("/{post_id}/images/{image_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_post_image(
-    post_id: int,
-    image_id: int,
-    db: Session = Depends(get_db),
-    current_user: int = Depends(oauth2.get_current_user)
-):
-    image = db.query(models.PostImage).filter(
-        models.PostImage.id == image_id,
-        models.PostImage.post_id == post_id
-    ).first()
-
-    if not image:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Image does not exist for this post"
-        )
-
-    post = db.query(models.Post).filter(
-    models.Post.id == post_id
-).first()
-
-    if post.user_id != current_user.id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Not authorized to delete images from this post"
-    )
-
+@router.delete("/{post_id}/images/{image_id}", status_code=204)
+def delete_post_image(post_id: int, image_id: int, db: Session = Depends(get_db),
+                      current_user: models.User = Depends(oauth2.get_current_user)):
+    require_post(db, post_id, current_user.id, owner=True)
+    image = db.query(models.PostImage).filter_by(id=image_id, post_id=post_id).first()
+    if image is None:
+        raise HTTPException(404, "Image does not exist for this post")
     db.delete(image)
     db.commit()
-
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
-
-
+    return Response(status_code=204)

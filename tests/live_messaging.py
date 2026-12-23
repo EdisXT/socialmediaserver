@@ -35,11 +35,11 @@ def serve(number):
     import uvicorn
     from fastapi.responses import Response
     from fastapi.staticfiles import StaticFiles
-    from app.main import app, realtime
+    from app.main import app
+    from app.config import LOCAL_ORIGINS
 
     origin = f"http://{HOST}:{number}"
-    realtime.LOCAL_ORIGINS.add(origin)
-    realtime.ORIGINS.add(origin)
+    LOCAL_ORIGINS.add(origin)
     root = ROOT / "travelsocial"
 
     @app.get("/js/config.js")
@@ -50,11 +50,11 @@ def serve(number):
 
     app.mount("/", StaticFiles(directory=root))
     uvicorn.run(app, host=HOST, port=number, log_level="warning", access_log=False,
-                ws_max_size=4096, ws_max_queue=8)
+                ws="websockets", ws_max_size=4096, ws_max_queue=8, ws_per_message_deflate=False)
 
 
 @contextmanager
-def cluster():
+def cluster(*, seed=True):
     # Keep generated state under a fresh private directory even on failure.
     work = Path(tempfile.mkdtemp(prefix="vortex-live-", dir="/tmp"))
     os.chdir(work)
@@ -64,7 +64,8 @@ def cluster():
                       DATABASE_USERNAME="live_test", DATABASE_PASSWORD=password, SECRET_KEY=secrets.token_hex(32),
                       ALGORITHM="HS256", ACCESS_TOKEN_EXPIRE_MINUTES="30", RESEND_API_KEY="disabled",
                       EMAIL_USERNAME="test", EMAIL_PASSWORD="test", FRONTEND_URL=ORIGIN,
-                      API_URL="http://127.0.0.1:8000", PYTHONPATH=str(ROOT))
+                      API_URL="http://127.0.0.1:8000", PYTHONPATH=str(ROOT),
+                      REQUIRE_LIVE_SETTINGS="false", ALLOW_LOCAL_MEDIA="false")
     sys.path.insert(0, str(ROOT))
     for key in list(os.environ):
         if key.startswith("PG"):
@@ -80,6 +81,9 @@ def cluster():
     try:
         subprocess.run(["createdb", "-h", HOST, "-p", str(db_port), "-U", "live_test", "live_test"],
                        check=True, env={**os.environ, "PGPASSWORD": password})
+        if not seed:
+            yield control
+            return
         from app import database, models, utils
         assert database.engine.url.host == HOST and database.engine.url.port == db_port
         database.Base.metadata.create_all(database.engine)
@@ -144,7 +148,7 @@ def quiet(ws):
 
 
 def validate(control, left, right):
-    from app import database, models
+    from app import database, models, oauth2
     from app.realtime.events import Created, publish
 
     with worker(left) as one, worker(right) as two, ExitStack() as stack:
@@ -226,6 +230,38 @@ def validate(control, left, right):
             assert api.get("/notifications/unread-count",
                            headers={"Authorization": "Bearer " + c}).json()["unread_count"] == 30
             print("Cross-worker send quota and notification totals passed")
+
+            # One synthetic link, two independent workers. A row lock must
+            # invalidate the losing request even when both start together.
+            with database.SessionLocal() as db:
+                link = oauth2.create_password_reset_token(4, db.get(models.User, 4).password)
+
+            def redeem(client):
+                return client.post("/reset-password",
+                                   json={"token": link, "new_password": "temporary-test-password"}).status_code
+
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                assert sorted(pool.map(redeem, (api, replacement))) == [200, 400]
+            print("Concurrent password reset across two workers passed")
+
+            # Match the service's worker count without requiring Gunicorn locally.
+            third, fourth = port(), port()
+            with worker(third), worker(fourth) as sender, ExitStack() as sockets:
+                receivers = [subscribe(sockets, number, a) for number in (left, right, third, fourth)]
+                with database.engine.connect() as db:
+                    listeners = db.exec_driver_sql(
+                        "SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() "
+                        "AND application_name='vortex_messages_listener'"
+                    ).scalar_one()
+                    assert listeners == 4
+                    print("Dedicated listeners", listeners, "local max_connections",
+                          db.exec_driver_sql("SHOW max_connections").scalar_one())
+                result = sender.post("/messages/", headers={"Authorization": "Bearer " + b},
+                                     json={"receiver_id": 1, "content": "four workers"})
+                assert result.status_code == 201
+                for ws in receivers:
+                    assert json.loads(ws.recv(timeout=3))["message_id"] == result.json()["id"]
+                print("Four-process delivery passed")
 
 
 if __name__ == "__main__":

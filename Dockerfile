@@ -1,11 +1,10 @@
 FROM python:3.12-slim
 
 WORKDIR /usr/src/app
-
 COPY requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt
+COPY app/ ./app/
+COPY alembic.ini ./
+COPY alembic/ ./alembic/
 
-RUN pip install -r requirements.txt
-
-COPY . .
-
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log", "--ws", "websockets", "--ws-max-size", "4096", "--ws-max-queue", "8", "--ws-per-message-deflate", "false"]

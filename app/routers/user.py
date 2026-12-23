@@ -1,6 +1,7 @@
 from fastapi import FastAPI, Response, status, HTTPException, Depends, APIRouter
 import logging
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 from typing import List
 from .. import models, schemas, utils, oauth2, email_utils
 from ..database import get_db
@@ -40,10 +41,14 @@ def create_user(user: schemas.UserCreate, db: Session = Depends(get_db)):
     user.password = hashed_password
 
     # Create the user
-    new_user = models.User(**user.dict())
+    new_user = models.User(**user.model_dump())
 
     db.add(new_user)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "Email or username already registered") from None
     db.refresh(new_user)
 
     # Create verification token
@@ -63,7 +68,7 @@ def create_user(user: schemas.UserCreate, db: Session = Depends(get_db)):
         # Log email delivery failure without
         # incorrectly reporting registration failure.
 
-        logger.exception(
+        logger.warning(
             "Verification email delivery failed for user id %s",
             new_user.id
         )
@@ -72,7 +77,7 @@ def create_user(user: schemas.UserCreate, db: Session = Depends(get_db)):
 
 @router.get('/search', response_model=List[schemas.UserPublic])
 def search_users(
-    query: str,
+    query: schemas.DatabaseText,
     db: Session = Depends(get_db),
     current_user: int = Depends(oauth2.get_current_user)
 ):
@@ -140,8 +145,9 @@ def get_current_user_profile(
 ):
     return current_user
 
-@router.get('/{id}', response_model=schemas.UserOut)
-def get_user(id: int, db : Session = Depends(get_db)):
+@router.get("/{id}", response_model=schemas.UserPublic)
+def get_user(id: int, db: Session = Depends(get_db),
+             current_user: models.User = Depends(oauth2.get_current_user)):
     user = db.query(models.User).filter(models.User.id==id).first()
     if not user:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
@@ -159,7 +165,11 @@ def update_profile(
     for key, value in update_data.items():
         setattr(current_user, key, value)
 
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "Username already taken") from None
     db.refresh(current_user)
 
     return current_user

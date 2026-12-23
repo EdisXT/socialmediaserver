@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="referrer" content="no-referrer">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Reset password · Vortex</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/css/base.css?v=05-recovery">
+    <link rel="stylesheet" href="/css/auth.css?v=05-recovery">
+    <script type="module" src="/js/reset-password.js?v=05-recovery"></script>
+</head>
+<body class="signed-out">
+    <main id="auth-view" class="auth-page">
+        <div class="auth-visual"><div class="auth-logo">Vortex</div></div>
+        <div class="auth-panel">
+            <div class="auth-container auth-card">
+                <header class="auth-card-header">
+                    <h1 id="reset-heading">Reset your password</h1>
+                    <p id="reset-hint">Enter your account email to request a link. It expires in 15 minutes.</p>
+                </header>
+                <form id="request-reset" hidden>
+                    <label for="reset-email">Email</label>
+                    <input id="reset-email" type="email" autocomplete="email" required>
+                    <button class="auth-primary-button" type="submit">Send reset link</button>
+                </form>
+                <form id="change-password" hidden>
+                    <label for="new-password">New password</label>
+                    <input id="new-password" type="password" autocomplete="new-password" required>
+                    <label for="confirm-password">Confirm new password</label>
+                    <input id="confirm-password" type="password" autocomplete="new-password" required>
+                    <button class="auth-primary-button" type="submit">Save new password</button>
+                </form>
+                <p role="status" id="reset-message">Loading password recovery…</p>
+                <a class="auth-link" id="another-link" href="/reset-password/" hidden>Request another link</a>
+                <a class="auth-link" href="/">Back to Vortex</a>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

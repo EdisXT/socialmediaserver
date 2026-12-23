@@ -38,7 +38,7 @@ def test_socket_policy(client, test_user, caplog):
     with pytest.raises(WebSocketDisconnect), client.websocket_connect(PATH + "?test=1", headers=LOCAL):
         pytest.fail("unexpected query")
     for token in ("bad-token", signed(user, -1), signed(999, 60),
-                  oauth2.create_password_reset_token(user), oauth2.create_email_verification_token(user)):
+                  oauth2.create_password_reset_token(user, "synthetic-hash"), oauth2.create_email_verification_token(user)):
         with client.websocket_connect(PATH, headers=LOCAL) as ws:
             auth(ws, token)
             closed(ws, 4401)
@@ -112,10 +112,15 @@ def test_auth_deadline(client):
 
 
 def test_secure_transport_and_listener_outage(client, token, monkeypatch):
+    monkeypatch.setattr(settings, "frontend_url", "https://emberlylife.net")
     monkeypatch.setattr(settings, "api_url", "https://api.emberlylife.net")
     with pytest.raises(WebSocketDisconnect), client.websocket_connect(PATH, headers=LOCAL):
         pytest.fail("unexpected plaintext upgrade")
     headers = {"Origin": "https://emberlylife.net"}
+    with pytest.raises(WebSocketDisconnect), client.websocket_connect(PATH, headers=headers):
+        pytest.fail("unexpected live plaintext upgrade")
+    with pytest.raises(WebSocketDisconnect), client.websocket_connect("wss://testserver/ws/messages", headers=LOCAL):
+        pytest.fail("unexpected live loopback origin")
     with client.websocket_connect("wss://testserver/ws/messages", headers=headers) as ws:
         auth(ws, token)
         assert ws.receive_json() == {"type": "ready"}

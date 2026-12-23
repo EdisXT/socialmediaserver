@@ -7,12 +7,10 @@ from sqlalchemy.exc import SQLAlchemyError
 from starlette.concurrency import run_in_threadpool
 
 from .. import models, oauth2
-from ..config import settings
+from ..config import LOCAL_APIS, settings
 from ..database import SessionLocal
 
 router = APIRouter()
-LOCAL_ORIGINS = {"http://localhost:5500", "http://127.0.0.1:5500"}
-ORIGINS = LOCAL_ORIGINS | {"https://emberlylife.net", "https://www.emberlylife.net"}
 
 
 def authenticate(token: str):
@@ -67,10 +65,10 @@ async def stream(socket: WebSocket, queue, lifetime: float):
 @router.websocket("/ws/messages")
 async def messages(socket: WebSocket):
     origins = socket.headers.getlist("origin")
-    local = (settings.api_url in {"http://127.0.0.1:8000", "http://localhost:8000"}
+    local = (settings.api_url in LOCAL_APIS
              and socket.url.hostname in {"localhost", "127.0.0.1"})
-    if (len(origins) != 1 or origins[0] not in ORIGINS or socket.url.query
-            or (socket.url.scheme != "wss" and (not local or origins[0] not in LOCAL_ORIGINS))):
+    if (len(origins) != 1 or origins[0] not in settings.browser_origins or socket.url.query
+            or (socket.url.scheme != "wss" and not local)):
         await socket.close(code=1008)
         return
 

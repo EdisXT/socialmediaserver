@@ -1,5 +1,7 @@
 # Vortex
 
+**Release status** · Local review only. See the [release checklist, test evidence and rollback procedure](docs/release-readiness.md). **Historical credentials require owner review before release.** See the [audit and step-by-step owner procedures](docs/owner-verification.md).
+
 Vortex is a full-stack travel social media application where users can share trips, discover destinations, interact with other travelers, and build a personalized travel feed.
 
 I built Vortex to gain experience developing and deploying a complete web application rather than only building isolated frontend pages or basic CRUD endpoints. The project includes a FastAPI backend, PostgreSQL database, JavaScript frontend, authentication, social features, automated testing, CI/CD, and a deployed production environment.
@@ -125,7 +127,7 @@ The frontend communicates with the FastAPI backend through REST API requests. Fa
 
 SQLAlchemy provides the ORM layer between the application and PostgreSQL. Alembic manages database schema migrations.
 
-The production application is served through Nginx and protected with HTTPS. Cloudflare handles the public domain and sits in front of the deployed application.
+The intended production path is Cloudflare → HTTPS Nginx → four ASGI workers → PostgreSQL. The static site and API have separate hosts. The live topology needs owner verification.
 
 ## Database
 
@@ -187,7 +189,7 @@ Each section has its own offset and retry. Ranking may change between requests a
 
 Explore loads the newest results once on first open. Submit the form to search, change sort order or refresh results. Both `GET /posts/` (including profile and search results) and `GET /posts/explore` use the same publication rule as Home and include the viewer’s own unpublished posts. The separate Explore endpoint now returns the full typed wrapper.
 
-**Mandatory production release blockers.** Fix and regression-test draft visibility and tag ownership before release. Direct post, bookmark, image, comment and tag reads still lack a consistent publication check. Likes, comments and bookmarks can target unpublished posts. Tag attachment and removal also lack post ownership checks. This change limits feed and discovery visibility only.
+The API checks publication or post ownership on detail, image, comment, tag, bookmark and post-linked notification reads. Someone else's draft returns 404 and disappears from lists, search and unread totals. Publishing it again exposes the existing interactions to authorized accounts. A post row lock serializes interactions with owner changes. Only the owner edits a post, attaches or removes tags and changes photos. Only the author edits or removes a comment on an accessible post. Each viewer controls their own likes and bookmarks. See the [manual access checks](docs/release-readiness.md#manual-verification).
 
 ### Post API compatibility
 
@@ -207,7 +209,7 @@ After successful authentication, users receive a JWT access token that can be us
 
 Passwords are hashed before being stored in the database. Plain-text passwords are never stored.
 
-The authentication system also includes email verification and password reset functionality.
+New access tokens have an explicit access purpose. REST and WebSocket authentication require a valid signature, an unexpired integer expiry and an existing account. Signed legacy access tokens with only user_id and exp continue through their original expiry. Verification and reset tokens cannot authorize user requests. Public account lookups require authentication and omit email. Use `/users/me` for the signed-in account.
 
 Verification and password reset links use environment-based application URLs so the same application code can work correctly in local development and production.
 
@@ -217,7 +219,15 @@ Vortex sends transactional emails for account verification and password reset.
 
 Email configuration is stored through environment variables instead of being hard-coded into the application.
 
-This keeps credentials outside the source code and allows different configuration values to be used between development, testing, and production.
+Local development suppresses provider delivery. The tests capture verification and reset links in memory. Only the approved HTTPS frontend and API pair enables Resend with a configured key.
+
+### Password recovery
+
+Choose **Forgot password?** on Login or visit `/reset-password/`. The request form uses anonymous `POST /forgot-password` and returns the same confirmation for registered and unknown addresses. In a configured environment the recipient receives a 15-minute link. The browser strips its fragment from history and keeps the token in memory only. Reopen the email if you reload the page before submitting. Enter and confirm the new password. On success, return to Login and sign in normally.
+
+The API verifies the reset token purpose, signature, expiry and binding to the current password state. A successful change invalidates all previously issued reset links for that account, including simultaneous attempts. Existing access sessions keep their original expiry. Users with links issued before this change must request a new link. The release guide covers the transition.
+
+For an offline test, run the [isolated browser suite](#testing). It visits the real forms, opens a synthetic link captured in memory, rejects mismatched passwords and link reuse, then checks old and new logins. Local manual requests never send email. No development inbox or token-returning API is exposed.
 
 ## Local Development
 
@@ -235,17 +245,21 @@ The repository contains `.env.example`, which documents the environment variable
 Create your local environment file:
 
 ```bash
-cp .env.example .env
+cp -n .env.example .env
 ```
 
-Then replace the example values with your local configuration.
+For development only, set matching local PostgreSQL and API database names, users and passwords. Generate a unique local signing key and use disabled mail and the exact loopback URLs in the example. Keep production settings, volumes and project names separate. For a fresh local Compose database use the explicit migration step below. For an existing one first verify its identity and revision.
 
 The real `.env` file should never be committed to Git.
 
 ### 3. Start the development environment
 
 ```bash
-docker compose -f docker-compose-dev.yml up --build
+docker compose -f docker-compose-dev.yml up -d postgres
+# Only for a newly created disposable development database
+docker compose -f docker-compose-dev.yml build api
+docker compose -f docker-compose-dev.yml run --rm api python -m alembic upgrade head
+docker compose -f docker-compose-dev.yml up api
 ```
 
 The development environment includes the FastAPI application and PostgreSQL.
@@ -289,7 +303,7 @@ Open http://127.0.0.1:5500/ in a fresh browser profile. The local API is http://
 
 Use http://127.0.0.1:5500/ and hard refresh once (Cmd+Shift+R on macOS). Keep site data intact so local photos survive. In Network, confirm the document comes from the intended static server and all JavaScript requests share the same version query. Run only one static server on the selected address and port.
 
-The shell loads one bootstrap module. It catches module loading and initialization failures and offers Reload. The browser revalidates view fragments. When changing module contracts, update the version in the shell and all relative module imports together. The Node suite checks that these match. Static caches must respect query strings and revalidate the HTML shell.
+The shell loads one bootstrap module. It catches module loading and initialization failures and offers Reload. The browser revalidates view fragments. The current release uses `?v=05-recovery` on the entry, imports, stylesheets and fragment requests. Update those and the live test imports together on a new release. The Node suite checks that these match. Static caches must respect query strings and revalidate the HTML shell.
 
 #### Test photos offline
 
@@ -321,6 +335,7 @@ curl --head http://127.0.0.1:5500/views/missing.html
 | js/local-media.js | Browser-only photo storage and offline copies for local testing |
 | js/config.js, js/api.js | Exact origins and upload policy, then token storage, bearer headers, forms, JSON, status codes, upload transport and safe errors |
 | js/navigation.js | View switching, enter and leave hooks, theme, mobile menu, focus |
+| reset-password/index.html, js/reset-password.js | Standalone same-origin request and confirmation forms using the anonymous API client |
 | js/auth.js | Registration, verification resend, login and logout. Verification links still open the API |
 | js/feed.js, js/components/post-card.js | Home paging, recommendations, follows, owner actions, shared feed/search/saved rendering, photos, likes, comments, bookmarks and profile links |
 | js/posts.js | Composer, local previews, compression, image and tag attachment, editing and deletion |
@@ -337,21 +352,7 @@ Before this split the page loaded config, auth, posts, profiles, feed, notificat
 
 ## Database Migrations
 
-Alembic is used to manage database migrations.
-
-Apply all available migrations with:
-
-```bash
-alembic upgrade head
-```
-
-Check the currently applied migration with:
-
-```bash
-alembic current
-```
-
-When database models change, Alembic migrations provide a version-controlled way to update the database schema without manually rebuilding the database.
+No new schema revision is required at head `1a5ec1408e23`. Inspect the migration files before considering any other starting revision. Rehearse only in an isolated cluster with `venv/bin/python tests/migration_smoke.py`. It creates its own loopback cluster, compares synthetic records through the last existing migration and runs Alembic’s metadata check. Follow the [backup and migration gate](docs/release-readiness.md#backup-and-schema-gate) for any shared environment.
 
 ## Testing
 
@@ -394,94 +395,13 @@ External email delivery is mocked during automated testing so tests do not send 
 
 ## Docker
 
-Vortex contains separate Docker Compose configurations for development and production.
+The Dockerfile copies the Python application, migration files and dependency manifest. The build allowlist excludes local configuration, keys, version control, tests and virtual environments. Development Compose exposes only loopback ports 8000 and 5433 and mounts source directories read-only.
 
-### Development
-
-`docker-compose-dev.yml`
-
-The development configuration is intended for local development and includes development-specific settings such as source code mounting and automatic reload.
-
-### Production
-
-`docker-compose-prod.yml`
-
-The production configuration uses environment variables for application configuration and credentials.
-
-Sensitive values are not stored directly in the Compose files.
+Production Compose is an alternative to systemd. It requires an owner-approved `VORTEX_API_IMAGE` digest, `VORTEX_PROXY_IP` for the trusted proxy and a separate protected environment. Both production templates require live settings and disable local media. Never reuse development credentials or volumes. See the [deployment order and checks](docs/release-readiness.md#deployment-order).
 
 ## CI/CD
 
-Vortex uses GitHub Actions to automatically test changes and deploy updates.
-
-The workflow runs when changes are pushed to the main branch and when pull requests target main.
-
-The pipeline performs the following process:
-
-```text
-Push or Pull Request
-        |
-        v
-GitHub Actions
-        |
-        v
-Start PostgreSQL Test Service
-        |
-        v
-Set Up Python
-        |
-        v
-Install Dependencies
-        |
-        v
-Run pytest
-        |
-        v
-Tests Pass
-        |
-        +---------------- Pull Request
-        |
-        v
-Push to main
-        |
-        v
-Connect to Production Server
-        |
-        v
-Pull Latest Code
-        |
-        v
-Restart API Service
-```
-
-Automated tests must complete successfully before the deployment step can run.
-
-Deployment only occurs for pushes to the main branch. Pull requests run the testing portion of the workflow without deploying to production.
-
-The production deployment connects to the Ubuntu server, pulls the latest version of the repository, and restarts the FastAPI service.
-
-This provides a simple CI/CD pipeline where changes are automatically tested before the deployed backend is updated.
-
-## Production Deployment
-
-The production backend runs on an Ubuntu server.
-
-The deployed architecture uses:
-
-* Nginx as the reverse proxy
-* Gunicorn to manage application workers
-* Uvicorn workers to serve FastAPI
-* PostgreSQL for persistent application data
-* Cloudflare for the public domain
-* HTTPS for encrypted communication
-
-The public API is available at:
-
-```text
-https://api.emberlylife.net
-```
-
-The API root can also be used as a simple production health check.
+The proposed [workflow](.github/workflows/build-deploy.yml) runs tests on PRs targeting main and pushes to main with read-only repository permissions, a disposable PostgreSQL service and no deployment secrets. It has no SSH, reset, deleting sync or service restart step. The prior workflow can still run until the owner changes it remotely. Check all active workflows and triggers before any merge. Deployment and rollback each require separate owner authorization.
 
 ## Security
 
@@ -498,7 +418,7 @@ The application includes several security practices:
 * Environment-based configuration
 * Secrets excluded from version control
 
-Sensitive credentials are stored in environment variables instead of being hard-coded into the repository.
+The current candidate reads application credentials from environment variables. Earlier Compose revisions contained literal credentials. Follow the [owner response procedure](docs/owner-verification.md#2-credential-response-and-rotation) before any release.
 
 The `.env` file is excluded through `.gitignore`, while `.env.example` documents the required configuration without containing real credentials.
 
@@ -514,6 +434,9 @@ socialmediaserver/
 │   └── versions/
 │
 ├── app/
+│   ├── realtime/
+│   ├── post_access.py
+│   ├── worker.py
 │   ├── routers/
 │   ├── calculations.py
 │   ├── config.py
@@ -528,6 +451,7 @@ socialmediaserver/
 ├── tests/
 │
 ├── travelsocial/
+│   ├── reset-password/
 │   ├── index.html
 │   ├── views/
 │   ├── css/
@@ -537,6 +461,8 @@ socialmediaserver/
 │   │   └── utils/
 │   └── images/
 │
+├── docs/
+├── .dockerignore
 ├── .env.example
 ├── .gitignore
 ├── alembic.ini
@@ -553,7 +479,7 @@ socialmediaserver/
 
 Vortex started as a backend API project and was expanded over time into a deployed full-stack application.
 
-Development included designing database models, implementing REST endpoints, adding authentication, creating migrations, testing endpoints, connecting a frontend, containerizing the development environment, configuring a Linux production server, setting up HTTPS, and creating an automated CI/CD workflow.
+Development included designing database models, implementing REST endpoints, adding authentication, creating migrations, testing endpoints, connecting a frontend, containerizing the development environment, configuring a Linux production server, setting up HTTPS, and setting up automated checks with an owner-controlled release process.
 
 The project also required debugging differences between local development, automated testing, and production environments.
 

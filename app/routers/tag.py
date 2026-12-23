@@ -1,6 +1,9 @@
 from fastapi import APIRouter, Depends, status, HTTPException
 from sqlalchemy.orm import Session
+from sqlalchemy import func
+from sqlalchemy.dialects.postgresql import insert
 
+from ..post_access import require_post
 from .. import models, schemas, oauth2
 from ..database import get_db
 
@@ -11,34 +14,23 @@ router = APIRouter(
 )
 
 
-@router.post("/", status_code=status.HTTP_201_CREATED)
+@router.post("/", status_code=201, response_model=schemas.TagOut)
 def create_tag(
     name: str,
     db: Session = Depends(get_db),
     current_user: int = Depends(oauth2.get_current_user)
 ):
 
-    existing_tag = db.query(models.Tag).filter(
-        models.Tag.name.ilike(name)
-    ).first()
-
-
-    # If tag already exists, just return it
-    if existing_tag:
-        return existing_tag
-
-
-    new_tag = models.Tag(
-        name=name.lower().strip()
-    )
-
-
-    db.add(new_tag)
+    name = name.strip().lower()
+    if not name or len(name) > 100 or "\0" in name:
+        raise HTTPException(422, "Use a tag of 1 to 100 characters")
+    existing = db.query(models.Tag).filter(func.lower(models.Tag.name) == name).first()
+    if existing:
+        return existing
+    db.execute(insert(models.Tag).values(name=name).on_conflict_do_nothing())
     db.commit()
-    db.refresh(new_tag)
+    return db.query(models.Tag).filter_by(name=name).one()
 
-
-    return new_tag
 
 @router.post("/attach", status_code=status.HTTP_201_CREATED)
 def attach_tag(
@@ -46,15 +38,7 @@ def attach_tag(
     db: Session = Depends(get_db),
     current_user: int = Depends(oauth2.get_current_user)
 ):
-    post = db.query(models.Post).filter(
-        models.Post.id == post_tag.post_id
-    ).first()
-
-    if not post:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Post does not exist"
-        )
+    require_post(db, post_tag.post_id, current_user.id, owner=True)
 
     tag = db.query(models.Tag).filter(
         models.Tag.id == post_tag.tag_id
@@ -81,12 +65,13 @@ def attach_tag(
 
     return {"message": "Tag attached to post sucessfully"}
 
-@router.get("/post/{post_id}")
+@router.get("/post/{post_id}", response_model=list[schemas.TagOut])
 def get_tags_for_post(
     post_id: int,
     db: Session = Depends(get_db),
     current_user: int = Depends(oauth2.get_current_user)
 ):
+    require_post(db, post_id, current_user.id)
     tags = (
         db.query(models.Tag)
         .join(
@@ -108,6 +93,7 @@ def remove_tag_from_post(
     db: Session = Depends(get_db),
     current_user: int = Depends(oauth2.get_current_user)
 ):
+    require_post(db, post_id, current_user.id, owner=True)
     post_tag_query = db.query(models.PostTag).filter(
         models.PostTag.post_id == post_id,
         models.PostTag.tag_id == tag_id

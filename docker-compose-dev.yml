@@ -2,10 +2,11 @@ services:
   api:
     build: .
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     volumes:
-      - ./:/usr/src/app:ro
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --no-access-log
+      - ./app:/usr/src/app/app:ro
+      - ./alembic:/usr/src/app/alembic:ro
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --no-access-log --ws websockets --ws-max-size 4096 --ws-max-queue 8 --ws-per-message-deflate false
     environment:
       - DATABASE_HOSTNAME=postgres
       - DATABASE_PORT=5432
@@ -33,7 +34,7 @@ services:
       timeout: 3s
       retries: 12
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     environment:
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
       - POSTGRES_DB=${POSTGRES_DB}

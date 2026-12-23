@@ -166,3 +166,39 @@ test("message sockets use the exact API host with no query or credentials", () =
     }
     assert.throws(() => streamUrl("https://example.invalid"), /Configuration error/);
 });
+
+test("static references resolve locally with one release version", () => {
+    const version = read("index.html").match(/bootstrap\.js(\?v=[\w-]+)/)[1];
+    const origin = "http://127.0.0.1:5500";
+    function check(resource, url) {
+        if (resource.startsWith("data:") || resource.startsWith("#")) return;
+        const target = new URL(resource, url);
+        assert.equal(target.origin, origin);
+        const path = target.pathname.endsWith("/") ? target.pathname + "index.html" : target.pathname;
+        assert.ok(read(path.slice(1)).length, resource);
+        if (/\.(js|css|html)$/.test(target.pathname)) assert.equal(target.search, version);
+    }
+    for (const name of readdirSync(root, { recursive: true })) {
+        if (!/\.(html|js|css)$/.test(name)) continue;
+        const source = read(name);
+        const url = new URL(name.startsWith("views/") ? "/" : name, origin);
+        if (name.endsWith(".js")) {
+            for (const [, path] of source.matchAll(/(?:from |import\()["'](\.[^"']+)["']/g)) check(path, url);
+        } else {
+            for (const [, path] of source.matchAll(/(?:src=|href=|url\()["']?([^"')\s>]+)/g)) check(path, url);
+        }
+    }
+    assert.ok(read("js/app.js").includes('".html' + version + '"'));
+    assert.match(read("js/app.js"), /mode: "same-origin", redirect: "error"/);
+});
+
+test("an account switch blocks stale responses and writes from the previous document", async t => {
+    const storage = t.mock.method(localStorage, "getItem", () => "synthetic");
+    const fetch = t.mock.method(global, "fetch", async () => {
+        storage.mock.mockImplementation(() => "another-session");
+        return Response.json({ private: true });
+    });
+    await assert.rejects(request("/users/me"), /Session changed/);
+    await assert.rejects(request("/messages/", { method: "POST", body: {} }), /Session changed/);
+    assert.equal(fetch.mock.callCount(), 1);
+});

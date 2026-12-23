@@ -31,7 +31,15 @@ class PostBase(BaseModel):
     published: bool = True
 
 
+DatabaseText = Annotated[str, StringConstraints(pattern=r"^[^\x00]*$")]
+NonBlank = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, pattern=r"^[^\x00]+$")]
+RecordId = Annotated[int, Field(strict=True, gt=0, le=2**31 - 1)]
+
+
 class PostCreate(PostBase):
+    trip_type: Optional[DatabaseText] = None
+    title: NonBlank
+    content: NonBlank
     image_url: Optional[MediaReference] = None
 
     # POST and PUT tolerate legacy country/city/start_date/end_date keys.
@@ -79,6 +87,10 @@ class PostImageOut(BaseModel):
         "from_attributes": True
 }
 
+class PostImageDetail(PostImageOut):
+    post_id: int
+
+
 class TagOut(BaseModel):
     id: int
     name: str
@@ -119,11 +131,11 @@ class PostOut(BaseModel):
 }
 
 class CommentCreate(BaseModel):
-    content: str
-    post_id: int
+    content: NonBlank
+    post_id: RecordId
 
 class CommentUpdate(BaseModel):
-    content: str
+    content: NonBlank
 
 
 class CommentOut(BaseModel):
@@ -138,16 +150,26 @@ class CommentOut(BaseModel):
         "from_attributes": True
 }
 
+def validate_new_password(value: str) -> str:
+    # bcrypt has a 72-byte input limit. Keep existing login hashes compatible.
+    if not value.strip() or len(value.encode()) > 72 or "\0" in value:
+        raise ValueError("Use a nonblank password of at most 72 UTF-8 bytes")
+    return value
+
+
+NewPassword = Annotated[str, AfterValidator(validate_new_password)]
+
+
 class UserCreate(BaseModel):
     email: EmailStr
-    username: str
-    password: str
+    username: NonBlank
+    password: NewPassword
 
 class UserUpdate(BaseModel):
-    username: Optional[str] = None
-    bio: Optional[str] = None
+    username: Optional[NonBlank] = None
+    bio: Optional[DatabaseText] = None
     profile_picture: Optional[MediaReference] = None
-    home_country: Optional[str] = None
+    home_country: Optional[DatabaseText] = None
 
 class UserLogin(BaseModel):
     email: EmailStr
@@ -165,18 +187,18 @@ class ForgotPassword(BaseModel):
 
 class ResetPassword(BaseModel):
     token: str
-    new_password: str
+    new_password: NewPassword
 
 class Like(BaseModel):
-    post_id: int
-    dir: Annotated[int, Field(le=1)]
+    post_id: RecordId
+    dir: Annotated[int, Field(strict=True, ge=0, le=1)]
 
 class BookmarkCreate(BaseModel):
-    post_id: int
+    post_id: RecordId
 
 class PostTagCreate(BaseModel):
-    post_id: int
-    tag_id: int
+    post_id: RecordId
+    tag_id: RecordId
 
 class PostImageCreate(BaseModel):
     image_url: MediaReference

@@ -25,6 +25,9 @@
         }
         assert(origin === "http://127.0.0.1:8000", "API escaped loopback");
         calls.push(options.method + " " + pathname);
+        if (pathname === "/forgot-password" || pathname === "/reset-password") {
+            assert(!search && !options.headers.Authorization, "Recovery must be anonymous");
+        }
         if ((options.method === "POST" && pathname === "/posts/") ||
             (options.method === "PUT" && pathname.startsWith("/posts/"))) {
             const payload = JSON.parse(options.body);
@@ -101,8 +104,55 @@
             click('[role="alert"] button');
             return;
         }
+        if (location.pathname === "/reset-password/") {
+            const phase = sessionStorage.phase;
+            assert(!location.search && !location.hash && !localStorage.token, "Reset URL or login leaked");
+            assert(innerWidth === width && document.documentElement.scrollWidth <= innerWidth, "Reset overflow");
+            if (phase === "request-reset") {
+                await wait("#request-reset:not([hidden])");
+                fill("#reset-email", "hello@example.com");
+                submit("#request-reset");
+                submit("#request-reset");
+                await contains("#reset-message", "check your inbox");
+                assert(count("POST /forgot-password") === 1, "Duplicate reset request");
+                sessionStorage.phase = "reset";
+                location.assign("/__open-mail");
+                return;
+            }
+            if (phase === "reset-invalid") {
+                await contains("#reset-message", "invalid");
+                assert($("#change-password").hidden && !calls.length, "Malformed link");
+                sessionStorage.phase = "reset-login";
+                click('a[href="/"]');
+                return;
+            }
+            await wait("#change-password:not([hidden])");
+            assert(!document.body.innerText.includes("token="), "Reset token in page");
+            assert(!JSON.stringify([localStorage, sessionStorage]).includes("eyJ"), "Stored reset token");
+            fill("#new-password", "recovered-pass");
+            fill("#confirm-password", "wrong");
+            submit("#change-password");
+            await contains("#reset-message", "do not match");
+            assert(!calls.length, "Mismatch submitted");
+            fill("#confirm-password", "recovered-pass");
+            submit("#change-password");
+            submit("#change-password");
+            if (phase === "reset") {
+                await contains("#reset-heading", "Password updated");
+                assert(!$("#new-password").value && !localStorage.token, "Automatic login or retained password");
+                sessionStorage.phase = "reset-replay";
+                location.assign("/__open-mail");
+            } else {
+                await contains("#reset-message", "already used");
+                assert(!$("#another-link").hidden && $("#change-password").hidden, "Unsafe reset replay");
+                sessionStorage.phase = "reset-invalid";
+                location.assign("/reset-password/#token=invalid");
+            }
+            assert(count("POST /reset-password") === 1, "Duplicate password update");
+            return;
+        }
         await wait(".app-view:not([hidden])");
-        assert((innerWidth <= 768) === (width <= 768), "Wrong viewport " + innerWidth);
+        assert(innerWidth === width, "Wrong viewport " + innerWidth);
         assert([...document.styleSheets].length >= 11, "Missing CSS");
         const ids = [...document.querySelectorAll("[id]")].map(node => node.id);
         assert(new Set(ids).size === ids.length && document.querySelectorAll(".app-view").length === 8, "view IDs");
@@ -130,6 +180,22 @@
         }
         if (sessionStorage.phase === "logout") {
             assert(!localStorage.token && !calls.length && !$("#auth-view").hidden, "Logout");
+            sessionStorage.phase = "request-reset";
+            click('a[href="/reset-password/"]');
+            return;
+        }
+        if (sessionStorage.phase === "reset-login") {
+            fill("#email", "hello@example.com");
+            fill("#password", "password123");
+            submit("#login-form");
+            await contains("#login-message", "Invalid Credentials");
+            sessionStorage.phase = "reset-complete";
+            fill("#password", "recovered-pass");
+            submit("#login-form");
+            return;
+        }
+        if (sessionStorage.phase === "reset-complete") {
+            await wait("#home-view:not([hidden])");
             return finish("passed");
         }
         if (sessionStorage.phase === "auth") {

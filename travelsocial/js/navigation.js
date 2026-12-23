@@ -1,4 +1,4 @@
-import { byId, el } from "./utils/dom.js?v=04-live";
+import { byId, el } from "./utils/dom.js?v=05-recovery";
 
 export function initNavigation(routes, signedIn) {
     const menu = byId("mobile-more-menu");

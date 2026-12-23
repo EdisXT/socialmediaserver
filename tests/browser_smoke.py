@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import subprocess
 from threading import Event, Lock, Thread
+from urllib.parse import urlsplit
 
 import pytest
 
@@ -14,9 +15,11 @@ ROOT = Path(__file__).resolve().parents[1] / "travelsocial"
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 
 
-@pytest.mark.parametrize("width", [1280, 390])
+@pytest.mark.parametrize("width", [1280, 768, 430, 390, 360])
 def test_browser(client, session, test_user, test_user2, tmp_path, width, monkeypatch):
     monkeypatch.setattr(settings, "allow_local_media", True)
+    outbox = []
+    monkeypatch.setattr("app.email_utils._deliver", outbox.append)
     user = session.get(models.User, test_user["id"])
     user.is_verified = True
     peer = session.get(models.User, test_user2["id"])
@@ -36,6 +39,7 @@ def test_browser(client, session, test_user, test_user2, tmp_path, width, monkey
     lock, done = Lock(), Event()
     failures = []
     stale_config = Event()
+    requests = []
 
     class Handler(SimpleHTTPRequestHandler):
         def __init__(self, *args):
@@ -55,6 +59,9 @@ def test_browser(client, session, test_user, test_user2, tmp_path, width, monkey
             self.wfile.write(data)
 
         def handle_request(self):
+            requests.append(self.path.split("?")[0])
+            if "token=" in self.path or "token=" in self.headers.get("Referer", ""):
+                failures.append("Reset credential in request URL or referrer")
             if self.path.startswith("/__api/"):
                 body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
                 headers = {key: self.headers[key] for key in ("Authorization", "Content-Type") if key in self.headers}
@@ -68,8 +75,26 @@ def test_browser(client, session, test_user, test_user2, tmp_path, width, monkey
                     failures.append(result)
                 self.reply(b"ok", "text/plain")
                 done.set()
-            elif self.path == "/":
-                shell = (ROOT / "index.html").read_text()
+            elif self.path == "/__viewport":
+                # Desktop Chrome clamps small top-level windows to 500px.
+                # An equal-origin frame gives the app the exact CSS viewport.
+                frame = ('<!doctype html><link rel="icon" href="data:,"><style>body{margin:0}iframe{border:0}</style>'
+                         f'<iframe width="{width}" height="820" src="/"></iframe>')
+                self.reply(frame.encode(), "text/html; charset=utf-8")
+            elif self.path == "/__open-mail":
+                # Simulate the recipient opening the last captured reset email.
+                link = next(line for line in outbox[-1]["text"].splitlines() if line.startswith("http"))
+                url = urlsplit(link)
+                if url.path != "/reset-password/" or url.query or not url.fragment.startswith("token="):
+                    failures.append("Unexpected reset URL")
+                    done.set()
+                    return
+                self.send_response(303)
+                self.send_header("Location", url.path + "#" + url.fragment)
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+            elif self.path in ("/", "/reset-password/"):
+                shell = (ROOT / self.path.strip("/") / "index.html").read_text()
                 shell = shell.replace("<head>", f'<head><script src="/__smoke.js" data-width="{width}"></script>')
                 self.reply(shell.encode(), "text/html; charset=utf-8")
             elif self.path == "/__smoke.js":
@@ -97,12 +122,13 @@ def test_browser(client, session, test_user, test_user2, tmp_path, width, monkey
         Thread(target=server.serve_forever, daemon=True).start()
         browser = subprocess.Popen([
             os.getenv("CHROME", CHROME), "--headless", "--disable-background-networking",
+            "--proxy-server=http://127.0.0.1:1", "--proxy-bypass-list=127.0.0.1",
             "--no-first-run", "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1",
             "--user-data-dir=" + str(tmp_path), f"--window-size={width},900",
-            f"http://127.0.0.1:{server.server_port}/"
+            f"http://127.0.0.1:{server.server_port}/__viewport"
         ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
-            assert done.wait(45), "Browser timed out"
+            assert done.wait(45), ("Browser timed out", requests[-6:])
             assert not failures, failures
             session.expire_all()
             archive = session.get(models.Post, 900)

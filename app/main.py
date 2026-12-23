@@ -3,7 +3,10 @@ from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 
+from .config import settings
 from .realtime.hub import Hub
 from .realtime.postgres_listener import listen
 from .routers import auth, bookmark, comment, message, notification, post, realtime, tag, user, vote
@@ -26,11 +29,30 @@ app.include_router(realtime.router)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=sorted(realtime.ORIGINS),
+    allow_origins=sorted(settings.browser_origins),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(request, exc):
+    # Never echo a malformed request body, password or reset token.
+    details = [
+        {key: error[key] for key in ("loc", "msg", "type")}
+        for error in exc.errors()
+    ]
+    return JSONResponse(status_code=422, content={"detail": details})
+
+
+@app.middleware("http")
+async def private_responses(request, call_next):
+    response = await call_next(request)
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
+
 
 app.include_router(auth.router)
 app.include_router(vote.router)

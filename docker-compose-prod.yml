@@ -1,32 +1,43 @@
 services:
   api:
-    image: edisxt/fastapi
+    image: ${VORTEX_API_IMAGE:?Set the approved API image digest}
     ports:
-      - "80:8000"
-    #command: uvicorn app.main:app --host 0.0.0 --port 8000
+      - "127.0.0.1:8000:8000"
+    command: >-
+      uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 4 --no-access-log
+      --ws websockets --ws-max-size 4096 --ws-max-queue 8 --ws-per-message-deflate false
+      --forwarded-allow-ips=${VORTEX_PROXY_IP:?Set the trusted Nginx peer IP}
     environment:
-      - DATABASE_HOSTNAME=${DATABASE_HOSTNAME}
-      - DATABASE_PORT=${DATABASE_PORT}
-      - DATABASE_PASSWORD=${DATABASE_PASSWORD}
-      - DATABASE_NAME=${DATABASE_NAME}
-      - DATABASE_USERNAME=${DATABASE_USERNAME}
-      - SECRET_KEY=${SECRET_KEY}
-      - ALGORITHM=${ALGORITHM}
-      - ACCESS_TOKEN_EXPIRE_MINUTES=${ACCESS_TOKEN_EXPIRE_MINUTES}
+      - DATABASE_HOSTNAME=${DATABASE_HOSTNAME:?Required}
+      - DATABASE_PORT=${DATABASE_PORT:?Required}
+      - DATABASE_PASSWORD=${DATABASE_PASSWORD:?Required}
+      - DATABASE_NAME=${DATABASE_NAME:?Required}
+      - DATABASE_USERNAME=${DATABASE_USERNAME:?Required}
+      - SECRET_KEY=${SECRET_KEY:?Required}
+      - ALGORITHM=${ALGORITHM:?Required}
+      - ACCESS_TOKEN_EXPIRE_MINUTES=${ACCESS_TOKEN_EXPIRE_MINUTES:?Required}
       - EMAIL_USERNAME=${EMAIL_USERNAME}
       - EMAIL_PASSWORD=${EMAIL_PASSWORD}
-      - FRONTEND_URL=${FRONTEND_URL}
-      - API_URL=${API_URL}
+      - RESEND_API_KEY=${RESEND_API_KEY:?Set the production mail key}
+      - FRONTEND_URL=${FRONTEND_URL:?Set the approved HTTPS frontend URL}
+      - API_URL=${API_URL:?Set the approved HTTPS API URL}
+      - REQUIRE_LIVE_SETTINGS=true
       - ALLOW_LOCAL_MEDIA=false
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
 
   postgres:
     image: postgres:15
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 3s
+      retries: 12
     environment:
-      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
-      - POSTGRES_DB=${POSTGRES_DB} 
-      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?Required}
+      - POSTGRES_DB=${POSTGRES_DB:?Required}
+      - POSTGRES_USER=${POSTGRES_USER:?Required}
     volumes:
       - postgres-db:/var/lib/postgresql/data
 

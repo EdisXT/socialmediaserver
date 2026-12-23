@@ -1,7 +1,9 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Query, Depends, HTTPException, status
 from sqlalchemy.orm import Session
+from sqlalchemy import or_
 from typing import List
 
+from ..post_access import visible_to
 from .. import models, schemas, oauth2
 from ..database import get_db
 
@@ -12,17 +14,25 @@ router = APIRouter(
 )
 
 
+def _inbox(db: Session, viewer: int):
+    visible_post = db.query(models.Post).filter(
+        models.Post.id == models.Notification.post_id, visible_to(viewer)
+    ).exists()
+    return db.query(models.Notification).filter(
+        models.Notification.user_id == viewer,
+        or_(models.Notification.post_id.is_(None), visible_post),
+    )
+
+
 @router.get("/", response_model=List[schemas.NotificationOut])
 def get_notifications(
     db: Session = Depends(get_db),
     current_user: int = Depends(oauth2.get_current_user),
-    limit: int = 20,
-    skip: int = 0,
+    limit: int = Query(20, ge=1, le=100),
+    skip: int = Query(0, ge=0),
     unread_only: bool = False
 ):
-    query = db.query(models.Notification).filter(
-        models.Notification.user_id == current_user.id
-    )
+    query = _inbox(db, current_user.id)
 
     if unread_only:
         query = query.filter(
@@ -41,9 +51,8 @@ def mark_notification_read(
     db: Session = Depends(get_db),
     current_user: int = Depends(oauth2.get_current_user)
 ):
-    notification = db.query(models.Notification).filter(
-        models.Notification.id == notification_id,
-        models.Notification.user_id == current_user.id
+    notification = _inbox(db, current_user.id).filter(
+        models.Notification.id == notification_id
     ).first()
 
     if not notification:
@@ -64,8 +73,7 @@ def mark_all_notifications_read(
     db: Session = Depends(get_db),
     current_user: int = Depends(oauth2.get_current_user)
 ):
-    db.query(models.Notification).filter(
-        models.Notification.user_id == current_user.id,
+    _inbox(db, current_user.id).filter(
         models.Notification.is_read == False
     ).update(
         {"is_read": True},
@@ -81,8 +89,7 @@ def get_unread_notification_count(
     db: Session = Depends(get_db),
     current_user: int = Depends(oauth2.get_current_user)
 ):
-    unread_count = db.query(models.Notification).filter(
-        models.Notification.user_id == current_user.id,
+    unread_count = _inbox(db, current_user.id).filter(
         models.Notification.is_read == False
     ).count()
 

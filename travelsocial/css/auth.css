@@ -424,3 +424,38 @@ body.dark-mode #auth-view .content-card button {
     opacity: 0.65;
     cursor: wait;
 }
+
+.auth-link {
+    display: block;
+    width: fit-content;
+    margin-top: 18px;
+    color: #eee;
+    font-size: 15px;
+    text-underline-offset: 3px;
+}
+
+#auth-view [hidden] {
+    display: none;
+}
+
+#reset-heading {
+    margin: 0 0 10px;
+    color: white;
+    font-size: clamp(26px, 4vw, 34px);
+    letter-spacing: -0.03em;
+}
+
+#reset-hint,
+#reset-message {
+    color: #ccc;
+    line-height: 1.5;
+}
+
+#reset-message:empty {
+    margin: 0;
+}
+
+.auth-primary-button:disabled {
+    cursor: wait;
+    opacity: 0.65;
+}

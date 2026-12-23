@@ -35,10 +35,10 @@ For a manual check, run the local API on port 8000 and the static site on port 5
 
 ## Deployment plan and release gates
 
-No proxy, TLS or deployed worker configuration was changed or inspected. Before production release, verify all of these on the approved environment.
+The repository templates now include socket-specific forwarding, shared limits and transport bounds. A disposable local Nginx TLS test and a four-process test passed. The actual TLS vhost, Gunicorn service and Cloudflare remain unverified. See the [release procedure](release-readiness.md).
 
 - Preserve multiple ASGI workers with lifespan enabled. Budget one dedicated PostgreSQL connection per worker beyond the request pool. Use session-capable database connections for LISTEN. Verify database permissions and listener recovery.
 - Verify WSS and HTTP/1.1 upgrade forwarding through the actual TLS virtual host, Nginx and Cloudflare. Forward Upgrade, Connection, Host and the trusted HTTPS scheme. Use timeouts above the heartbeat interval, for example 120 seconds. Trust forwarded addresses only from known proxies. Disable sensitive request and frame logging. Check CSP connect-src permits the approved API and WSS origins.
 - Apply **shared** pre-upgrade connection and handshake rate limits at the proxy using trusted client addresses. For example, use Nginx shared limit_conn and limit_req zones for the socket path with 20 connections and 60 attempts per minute per IP. Verify rejection and normal multiple tabs across workers. App counters alone are worker-local. This proxy verification is mandatory before release.
 - Each worker caps connections at 500 total, 32 awaiting authentication, 20 per address and 5 per account. Attempts are capped at 1,200 per minute per worker and 60 per minute per address. Each socket has 32 queued events and a five-second write deadline. Idle timeout is 90 seconds. Pings more frequent than five seconds are rejected. Only text JSON up to 4,096 UTF-8 bytes is accepted. Configure equivalent transport limits before ASGI buffering (test runner uses ws_max_size 4096 and ws_max_queue 8).
-- Keep the [unpublished-data and tag ownership blockers](../README.md#home-and-explore) open until fixed and independently verified.
+- Repeat the [access and cross-account checks](release-readiness.md#manual-verification) with synthetic accounts before release. Draft visibility and tag ownership have local regression coverage.

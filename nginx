@@ -1,18 +1,48 @@
-server {
-    listen 80;
-    listen [::]:80;
+# Include at http scope. Merge the server directives into the owner's TLS
+# vhost after configuring trusted real-IP sources. Never expose the HTTP
+# example below as a public login or WebSocket endpoint.
+limit_conn_zone $binary_remote_addr zone=vortex_connections:10m;
+limit_req_zone $binary_remote_addr zone=vortex_handshakes:10m rate=60r/m;
+map "$request_method:$uri" $vortex_auth_ip {
+    default "";
+    ~^POST:/(login|forgot-password|reset-password|resend-verification|users)/?$ $binary_remote_addr;
+}
+limit_req_zone $vortex_auth_ip zone=vortex_auth:10m rate=15r/m;
+log_format vortex_api '$status $request_method $request_time';
 
-    server_name _; # replace with specific domain name like sanjeev.com
+server {
+    listen 127.0.0.1:8080;
+    server_name _;
+    access_log /var/log/nginx/access.log vortex_api;
+    limit_conn_status 429;
+    limit_req_status 429;
+
+    location = /ws/messages {
+        if ($args) { return 400; }
+        limit_conn vortex_connections 20;
+        limit_req zone=vortex_handshakes burst=10 nodelay;
+        proxy_pass http://127.0.0.1:8000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_read_timeout 120s;
+        proxy_send_timeout 120s;
+        proxy_buffering off;
+        proxy_next_upstream off;
+    }
 
     location / {
-        proxy_pass http://localhost:8000;
+        limit_req zone=vortex_auth burst=5 nodelay;
+        proxy_pass http://127.0.0.1:8000;
         proxy_http_version 1.1;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection 'upgrade';
-        proxy_set_header Host $http_host;
-        proxy_set_header X-NginX-Proxy true;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header Connection "";
+        proxy_set_header Upgrade "";
         proxy_redirect off;
     }
 }

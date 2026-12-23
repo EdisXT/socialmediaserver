@@ -39,7 +39,7 @@ In a second terminal from the repository root run
 `venv/bin/python -m http.server 5500 --directory travelsocial --bind 127.0.0.1`.
 Open http://127.0.0.1:5500 in a fresh browser profile. Check Auth, switch cards, register a synthetic account and check that login before verification offers resend. Inspect request destinations without copying headers or query strings. Only the loopback API should receive API calls. Automated tests cover verified login. The disabled mail setting suppresses delivery, so no verification email arrives. External photo and avatar uploads are disabled on local origins. Stop both servers with Ctrl-C and exit the first shell to stop PostgreSQL. The temporary directory remains on disk.
 
-Dev Compose maps port 5433 to postgres:5432 and forces disabled email and local links. The example already listed the required settings. Its database host is for containers. Keep real secrets out of Docker build contexts (the current Dockerfile copies the directory and no .dockerignore exists). No container build or deployment was run.
+Dev Compose maps port 5433 to postgres:5432 and forces disabled email and local links. The example already listed the required settings. Its database host is for containers. Keep real secrets out of Docker build contexts (the Spec 00 snapshot copied the whole directory. Spec 05 adds a build allowlist). No container build or deployment was run.
 
 ## Evidence and compatibility
 

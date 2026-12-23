@@ -1,9 +1,14 @@
 import resend
 
-from .config import settings
+from .config import LIVE_ORIGINS, settings
 
 
 resend.api_key = settings.resend_api_key
+
+
+def _deliver(params):
+    if settings.browser_origins == LIVE_ORIGINS and settings.resend_api_key not in ("", "disabled"):
+        return resend.Emails.send(params)
 
 
 def send_verification_email(email: str, token: str):
@@ -26,13 +31,12 @@ This link expires in 30 minutes.
 """,
     }
 
-    if settings.resend_api_key != "disabled":
-        return resend.Emails.send(params)
+    return _deliver(params)
 
 
 def send_password_reset_email(email: str, token: str):
     reset_url = (
-        f"{settings.frontend_url}/reset-password?token={token}"
+        f"{settings.frontend_url}/reset-password/#token={token}"
     )
 
     params = {
@@ -52,5 +56,4 @@ If you did not request a password reset, you can ignore this email.
 """,
     }
 
-    if settings.resend_api_key != "disabled":
-        return resend.Emails.send(params)
+    return _deliver(params)

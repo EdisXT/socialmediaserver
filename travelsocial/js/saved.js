@@ -1,6 +1,6 @@
-import { request } from "./api.js?v=04-live";
-import { postCard } from "./components/post-card.js?v=04-live";
-import { byId, el, reader } from "./utils/dom.js?v=04-live";
+import { request } from "./api.js?v=05-recovery";
+import { postCard } from "./components/post-card.js?v=05-recovery";
+import { byId, el, reader } from "./utils/dom.js?v=05-recovery";
 
 export function initSaved(open) {
     const list = byId("saved-posts-container");

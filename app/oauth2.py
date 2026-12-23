@@ -1,3 +1,5 @@
+import hmac
+
 from jose import JWTError, jwt
 from datetime import datetime, timedelta, timezone
 from time import time
@@ -44,86 +46,62 @@ def create_email_verification_token(user_id: int):
 
     return token
 
-def create_password_reset_token(user_id: int):
-    expire = datetime.now(timezone.utc) + timedelta(
-        minutes=PASSWORD_RESET_EXPIRE_MINUTES
-    )
+def _password_state(password_hash: str) -> str:
+    # Bind links to the current bcrypt hash without putting that hash in a JWT.
+    return hmac.digest(SECRET_KEY.encode(), b"reset-v1:" + password_hash.encode(), "sha256").hex()
 
-    payload = {
+
+def create_password_reset_token(user_id: int, password_hash: str) -> str:
+    return jwt.encode({
         "user_id": user_id,
         "type": "password_reset",
-        "exp": expire
-    }
-
-    token = jwt.encode(
-        payload,
-        SECRET_KEY,
-        algorithm=ALGORITHM
-    )
-
-    return token
-
-def verify_password_reset_token(token: str):
-    try:
-        payload = jwt.decode(
-            token,
-            SECRET_KEY,
-            algorithms=[ALGORITHM]
-        )
-
-        user_id = payload.get("user_id")
-        token_type = payload.get("type")
-
-        if user_id is None or token_type != "password_reset":
-            return None
-
-        return user_id
-
-    except JWTError:
-        return None
-
-def verify_email_verification_token(token: str):
-    try:
-        payload = jwt.decode(
-            token,
-            SECRET_KEY,
-            algorithms=[ALGORITHM]
-        )
-
-        user_id = payload.get("user_id")
-        token_type = payload.get("type")
-
-        if user_id is None or token_type != "email_verification":
-            return None
-
-        return user_id
-
-    except JWTError:
-        return None
+        "state": _password_state(password_hash),
+        "exp": datetime.now(timezone.utc) + timedelta(minutes=PASSWORD_RESET_EXPIRE_MINUTES),
+    }, SECRET_KEY, algorithm=ALGORITHM)
 
 
-def access_claims(token: str, credentials_exception: HTTPException) -> tuple[int, int]:
+def matches_password_state(state: str, password_hash: str) -> bool:
+    return hmac.compare_digest(state.encode(), _password_state(password_hash).encode())
+
+
+def _claims(token: str, purpose: str) -> dict | None:
     try:
         payload = jwt.decode(
             token, SECRET_KEY, algorithms=[ALGORITHM], options={"require_exp": True}
         )
-    except (JWTError, TypeError, ValueError, OverflowError):
-        # Malformed time claims can raise conversion errors in python-jose.
-        raise credentials_exception from None
+    except (JWTError, TypeError, ValueError, OverflowError, RecursionError):
+        return None
 
-    # Legacy logins issued only user_id and exp. Explicit null is not legacy.
-    if "type" not in payload:
-        if set(payload) != {"user_id", "exp"}:
-            raise credentials_exception
-    elif payload["type"] != "access":
-        raise credentials_exception
-
+    # Only old access tokens had exactly these two claims and no purpose.
+    legacy = purpose == "access" and set(payload) == {"user_id", "exp"}
+    if not legacy and payload.get("type") != purpose:
+        return None
     user_id = payload.get("user_id")
     if type(user_id) is not int or not 1 <= user_id <= 2**31 - 1:
+        return None
+    expiry = payload["exp"]
+    if type(expiry) is not int or expiry <= time():
+        return None
+    return payload
+
+
+def verify_password_reset_token(token: str) -> tuple[int, str] | None:
+    claims = _claims(token, "password_reset")
+    if not claims or not isinstance(claims.get("state"), str):
+        return None
+    return claims["user_id"], claims["state"]
+
+
+def verify_email_verification_token(token: str) -> int | None:
+    claims = _claims(token, "email_verification")
+    return claims["user_id"] if claims else None
+
+
+def access_claims(token: str, credentials_exception: HTTPException) -> tuple[int, int]:
+    claims = _claims(token, "access")
+    if claims is None:
         raise credentials_exception
-    if type(payload["exp"]) is not int or payload["exp"] <= time():
-        raise credentials_exception
-    return user_id, payload["exp"]
+    return claims["user_id"], claims["exp"]
 
 
 def verify_access_token(token: str, credentials_exception: HTTPException) -> schemas.TokenData:

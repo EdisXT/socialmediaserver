@@ -1,6 +1,6 @@
-import { request } from "./api.js?v=04-live";
-import { postCard, profileLink } from "./components/post-card.js?v=04-live";
-import { button, byId, el, reader } from "./utils/dom.js?v=04-live";
+import { request } from "./api.js?v=05-recovery";
+import { postCard, profileLink } from "./components/post-card.js?v=05-recovery";
+import { button, byId, el, reader } from "./utils/dom.js?v=05-recovery";
 
 export function initExplore(navigate) {
     function search(form, target, path, render, empty) {

@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, status, HTTPException
 from sqlalchemy.orm import Session, selectinload
 
+from ..post_access import require_post, visible_to
 from .. import models, schemas, oauth2
 from ..database import get_db
 
@@ -16,15 +17,7 @@ def create_bookmark(
     db: Session = Depends(get_db),
     current_user: int = Depends(oauth2.get_current_user)
 ):
-    post = db.query(models.Post).filter(
-        models.Post.id == bookmark.post_id
-    ).first()
-
-    if not post:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Post does not exist"
-        )
+    require_post(db, bookmark.post_id, current_user.id, write=True)
 
     existing_bookmark = db.query(models.Bookmark).filter(
         models.Bookmark.post_id == bookmark.post_id,
@@ -60,7 +53,7 @@ def get_my_bookmarks(
             models.Bookmark.post_id == models.Post.id
         )
         .filter(
-            models.Bookmark.user_id == current_user.id
+            models.Bookmark.user_id == current_user.id, visible_to(current_user.id)
         )
         .all()
     )
@@ -73,6 +66,7 @@ def delete_bookmark(
     db: Session = Depends(get_db),
     current_user: int = Depends(oauth2.get_current_user)
 ):
+    require_post(db, post_id, current_user.id, write=True)
     bookmark_query = db.query(models.Bookmark).filter(
         models.Bookmark.post_id == post_id,
         models.Bookmark.user_id == current_user.id

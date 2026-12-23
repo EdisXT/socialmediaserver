@@ -1,98 +1,62 @@
-name: Build and Deploy Code
+name: Vortex checks
 
 on:
-  push:
-    branches:
-      - main
   pull_request:
-    branches:
-      - main
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
-  job1:
-    environment:
-      name: testing
-
+  verify:
     runs-on: ubuntu-latest
-
+    timeout-minutes: 20
     services:
       postgres:
         image: postgres:15
         env:
-          POSTGRES_USER: ${{ secrets.DATABASE_USERNAME }}
-          POSTGRES_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+          POSTGRES_USER: vortex
+          POSTGRES_PASSWORD: disposable-ci-only
           POSTGRES_DB: socialmedia_test
         ports:
-          - 5432:5432
+          - "127.0.0.1:5432:5432"
         options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-
+          --health-cmd "pg_isready -U vortex -d socialmedia_test"
+          --health-interval 5s --health-timeout 5s --health-retries 12
     env:
-      DATABASE_HOSTNAME: localhost
-      DATABASE_PORT: ${{ secrets.DATABASE_PORT }}
-      DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
-      DATABASE_NAME: ${{ secrets.DATABASE_NAME }}
-      DATABASE_USERNAME: ${{ secrets.DATABASE_USERNAME }}
-      SECRET_KEY: ${{ secrets.SECRET_KEY }}
-      ALGORITHM: ${{ secrets.ALGORITHM }}
-      ACCESS_TOKEN_EXPIRE_MINUTES: ${{ secrets.ACCESS_TOKEN_EXPIRE_MINUTES }}
-      EMAIL_USERNAME: ${{ secrets.EMAIL_USERNAME }}
-      EMAIL_PASSWORD: ${{ secrets.EMAIL_PASSWORD }}
-      RESEND_API_KEY: test_resend_key
+      DATABASE_HOSTNAME: 127.0.0.1
+      DATABASE_PORT: "5432"
+      DATABASE_NAME: socialmedia
+      DATABASE_USERNAME: vortex
+      DATABASE_PASSWORD: disposable-ci-only
+      ALGORITHM: HS256
+      ACCESS_TOKEN_EXPIRE_MINUTES: "30"
+      EMAIL_USERNAME: test
+      EMAIL_PASSWORD: test
+      RESEND_API_KEY: disabled
       FRONTEND_URL: http://127.0.0.1:5500
       API_URL: http://127.0.0.1:8000
-
     steps:
-      - name: Pull repository
-        uses: actions/checkout@v4
-
-      - name: Install Python 3.12
-        uses: actions/setup-python@v6
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@83679a892e2d95755f2dac6acb0bfd1e9ac5d548 # v6.1.0
         with:
           python-version: "3.12"
-
-      - name: Update pip
-        run: python -m pip install --upgrade pip
-
-      - name: Install dependencies
-        run: pip install -r requirements.txt
-
-      - name: Test with pytest
-        run: pytest -v
-
-      - name: Deploy to Ubuntu server
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: appleboy/ssh-action@master
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          host: ${{ secrets.PROD_HOST }}
-          username: ${{ secrets.PROD_USERNAME }}
-          password: ${{ secrets.PROD_PASSWORD }}
-          script: |
-            set -e
-
-            cd /home/edis/app/src
-
-            git fetch origin main
-            git reset --hard origin/main
-
-            echo "${{ secrets.PROD_PASSWORD }}" | sudo -S rsync -av --delete \
-              travelsocial/ \
-              /var/www/travelsocial/
-
-            echo "${{ secrets.PROD_PASSWORD }}" | sudo -S systemctl restart api
-
-            echo "${{ secrets.PROD_PASSWORD }}" | sudo -S nginx -t
-            echo "${{ secrets.PROD_PASSWORD }}" | sudo -S systemctl reload nginx
-
-            echo "Production deployment complete."
-#log into our ubuntu server
-#cd /app/arc
-#git pull
-#systemctl restart api
-
-  
-
-
+          node-version: "24"
+      - run: python -m pip install -r requirements.txt
+      - run: python -c 'import secrets; print("SECRET_KEY=" + secrets.token_hex(32))' >> "$GITHUB_ENV"
+      - run: python -m pytest -q tests
+      - run: node --test tests/config.test.js
+      - run: CHROME="$(command -v google-chrome)" python -m pytest -q tests/browser_smoke.py
+      - name: Validate Compose templates offline
+        env:
+          VORTEX_API_IMAGE: example.invalid/vortex:ci
+          VORTEX_PROXY_IP: 127.0.0.1
+        run: |
+          docker compose --env-file .env.example -f docker-compose-dev.yml config --quiet
+          docker compose --env-file .env.example -f docker-compose-prod.yml config --quiet

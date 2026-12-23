@@ -1,7 +1,7 @@
-import { localMode } from "../config.js?v=04-live";
-import { localPhotoPrefix, storeLocal } from "../local-media.js?v=04-live";
-import { post, request } from "../api.js?v=04-live";
-import { activate, button, el, imageUrl, picture, reader, run, submit } from "../utils/dom.js?v=04-live";
+import { localMode } from "../config.js?v=05-recovery";
+import { localPhotoPrefix, storeLocal } from "../local-media.js?v=05-recovery";
+import { post, request } from "../api.js?v=05-recovery";
+import { activate, button, el, imageUrl, picture, reader, run, submit } from "../utils/dom.js?v=05-recovery";
 
 export function photos(item) {
     const urls = [...(item.images || []).map(image => image.image_url), ...(item.image_urls || []), item.image_url];
