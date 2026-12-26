@@ -1,5 +1,5 @@
-import { session } from "./api.js?v=05-recovery";
-import { apiOrigin } from "./config.js?v=05-recovery";
+import { session } from "./api.js?v=07-auth";
+import { apiOrigin } from "./config.js?v=07-auth";
 
 export function streamUrl(origin) {
     const url = new URL("/ws/messages", apiOrigin(origin));

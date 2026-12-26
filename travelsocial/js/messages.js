@@ -1,6 +1,6 @@
-import { post, request, session } from "./api.js?v=05-recovery";
-import { activate, avatar, button, byId, el, reader } from "./utils/dom.js?v=05-recovery";
-import { connectMessages } from "./realtime.js?v=05-recovery";
+import { post, request, session } from "./api.js?v=07-auth";
+import { activate, avatar, button, byId, el, reader } from "./utils/dom.js?v=07-auth";
+import { connectMessages } from "./realtime.js?v=07-auth";
 
 const time = value => new Date(value).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
@@ -175,7 +175,7 @@ export function initMessages(navigate, refreshCount) {
         status.textContent = "";
         byId("conversation-title").textContent = user.username || "User";
         byId("conversation-header-avatar").replaceChildren(avatar(user));
-        byId("conversation-status").textContent = "View traveler profile";
+        byId("conversation-status").textContent = "View profile";
         layout.classList.toggle("mobile-conversation-open", innerWidth <= 768);
         chat.textContent = "Loading messages…";
         refreshHistory();

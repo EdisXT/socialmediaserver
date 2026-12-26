@@ -1,6 +1,6 @@
 # Owner verification before release
 
-**Status · Production release blocked.** This is a procedure for a separately authorized operator. No live or staging commands, credential changes, provider requests or restores were performed. Keep the [release checklist and rollback plan](release-readiness.md) alongside this procedure. Record the operator, environment, release revision, time, non-sensitive counts, pass/fail and the review ticket at each gate. Never attach request bodies, full URLs containing credentials, token frames, environment dumps, password hashes or unredacted logs.
+**Spec 05 implementation accepted · Production release blocked.** Start with [Stage 1 of the owner walkthrough](release-walkthrough.md). This is a procedure for a separately authorized operator. No live or staging commands, credential changes, provider requests or restores were performed. Keep the [release checklist and rollback plan](release-readiness.md) alongside this procedure. Record the operator, environment, release revision, time, non-sensitive counts, pass/fail and the review ticket at each gate. Never attach request bodies, full URLs containing credentials, token frames, environment dumps, password hashes or unredacted logs.
 
 ## 1. Local credential and CI findings
 

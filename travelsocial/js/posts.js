@@ -1,6 +1,6 @@
-import { post, request, uploadMedia } from "./api.js?v=05-recovery";
-import { localMode } from "./config.js?v=05-recovery";
-import { button, byId, el, submit } from "./utils/dom.js?v=05-recovery";
+import { post, request, uploadMedia } from "./api.js?v=07-auth";
+import { localMode } from "./config.js?v=07-auth";
+import { button, byId, el, submit } from "./utils/dom.js?v=07-auth";
 
 async function compressImage(file) {
     if (file.size <= 8 * 1024 * 1024) return file;
@@ -30,7 +30,7 @@ function initPreview(input) {
 
         byId("image-preview-count").textContent = urls.length + (urls.length === 1 ? " photo ready" : " photos ready");
         const img = el("img", "create-preview-carousel-image");
-        img.alt = "Selected trip photo";
+        img.alt = "Selected photo";
         const carousel = el("div", "create-preview-carousel", img);
         const count = el("div", "create-preview-carousel-counter");
         index = Math.min(initial, urls.length - 1);
@@ -93,7 +93,7 @@ export function initPosts(navigate) {
                 await post("/tags/attach", { post_id: created.id, tag_id: tag.id });
             }
         } catch {
-            throw new Error("Trip published, but some photos or tags could not be attached. Check Home before posting again.");
+            throw new Error("Post published, but some photos or tags could not be attached. Check Home before posting again.");
         }
         status.textContent = "";
         if (!byId("create-post-view").hidden) navigate("home");

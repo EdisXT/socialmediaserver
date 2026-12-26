@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1] / "travelsocial"
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 
 
-@pytest.mark.parametrize("width", [1280, 768, 430, 390, 360])
+@pytest.mark.parametrize("width", [1280, 1024, 768, 430, 390, 360])
 def test_browser(client, session, test_user, test_user2, tmp_path, width, monkeypatch):
     monkeypatch.setattr(settings, "allow_local_media", True)
     outbox = []

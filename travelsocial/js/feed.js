@@ -1,7 +1,7 @@
-import { request } from "./api.js?v=05-recovery";
-import { deletePost, editPost } from "./posts.js?v=05-recovery";
-import { postCard } from "./components/post-card.js?v=05-recovery";
-import { button, byId, el } from "./utils/dom.js?v=05-recovery";
+import { request } from "./api.js?v=07-auth";
+import { deletePost, editPost } from "./posts.js?v=07-auth";
+import { postCard } from "./components/post-card.js?v=07-auth";
+import { button, byId, el } from "./utils/dom.js?v=07-auth";
 
 const pageSize = 10;
 
@@ -76,7 +76,7 @@ export function initFeed(navigate) {
                     } else if (first && !recommended) {
                         section(true);
                     } else if (!seen.size) {
-                        status.append(el("p", "", "No posts yet. Discover travelers or share your first trip."),
+                        status.append(el("p", "", "No posts yet."),
                             button("feed-button", "Explore", () => navigate("explore")),
                             button("feed-button", "Create post", () => navigate("create")));
                     }

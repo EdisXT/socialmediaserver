@@ -71,12 +71,12 @@ def verify():
     upstream, number = port(), port()
     with cluster(), worker(upstream), proxy(upstream, number) as (client, tls_context):
         root = ROOT / "travelsocial"
-        assets = [p for p in root.rglob("*") if p.suffix in {".html", ".js", ".css", ".jpg"}]
+        assets = [p for p in root.rglob("*") if p.suffix in {".html", ".js", ".css", ".jpg", ".png"}]
         for path in assets:
-            response = client.get("/static/" + path.relative_to(root).as_posix() + "?v=05-recovery")
+            response = client.get("/static/" + path.relative_to(root).as_posix() + "?v=07-auth")
             assert response.status_code == 200 and response.content == path.read_bytes(), path
             mime = response.headers["content-type"]
-            assert {".html": "text/html", ".js": "javascript", ".css": "text/css", ".jpg": "image/jpeg"}[path.suffix] in mime
+            assert {".html": "text/html", ".js": "javascript", ".css": "text/css", ".jpg": "image/jpeg", ".png": "image/png"}[path.suffix] in mime
         print(len(assets), "HTTPS assets including all nine fragments passed")
         a, b = login(client, "a"), login(client, "b")
         url = f"wss://{HOST}:{number}/ws/messages"

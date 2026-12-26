@@ -1,6 +1,6 @@
 # Vortex
 
-**Release status** · Local review only. See the [release checklist, test evidence and rollback procedure](docs/release-readiness.md). **Historical credentials require owner review before release.** See the [audit and step-by-step owner procedures](docs/owner-verification.md).
+**Spec 05 implementation accepted · Production release blocked.** Start with the [owner walkthrough](docs/release-walkthrough.md). See the [release checklist, test evidence and rollback procedure](docs/release-readiness.md). **Historical credentials require owner review before release.** See the [audit and step-by-step owner procedures](docs/owner-verification.md).
 
 Vortex is a full-stack travel social media application where users can share trips, discover destinations, interact with other travelers, and build a personalized travel feed.
 
@@ -221,6 +221,10 @@ Email configuration is stored through environment variables instead of being har
 
 Local development suppresses provider delivery. The tests capture verification and reset links in memory. Only the approved HTTPS frontend and API pair enables Resend with a configured key.
 
+### Authentication screens
+
+Sign in, registration and password recovery use the same form layout and saved theme. At 768px and wider the supplied mountain photograph fills the left panel. Smaller screens use the available width for the form. See the [desktop and phone screenshots and local review steps](docs/spec-07/README.md).
+
 ### Password recovery
 
 Choose **Forgot password?** on Login or visit `/reset-password/`. The request form uses anonymous `POST /forgot-password` and returns the same confirmation for registered and unknown addresses. In a configured environment the recipient receives a 15-minute link. The browser strips its fragment from history and keeps the token in memory only. Reopen the email if you reload the page before submitting. Enter and confirm the new password. On success, return to Login and sign in normally.
@@ -303,7 +307,7 @@ Open http://127.0.0.1:5500/ in a fresh browser profile. The local API is http://
 
 Use http://127.0.0.1:5500/ and hard refresh once (Cmd+Shift+R on macOS). Keep site data intact so local photos survive. In Network, confirm the document comes from the intended static server and all JavaScript requests share the same version query. Run only one static server on the selected address and port.
 
-The shell loads one bootstrap module. It catches module loading and initialization failures and offers Reload. The browser revalidates view fragments. The current release uses `?v=05-recovery` on the entry, imports, stylesheets and fragment requests. Update those and the live test imports together on a new release. The Node suite checks that these match. Static caches must respect query strings and revalidate the HTML shell.
+The shell loads one bootstrap module. It catches module loading and initialization failures and offers Reload. The browser revalidates view fragments. The current release uses `?v=07-auth` on the entry, imports, stylesheets and fragment requests. Update those and the live test imports together on a new release. The Node suite checks that these match. Static caches must respect query strings and revalidate the HTML shell.
 
 #### Test photos offline
 
@@ -319,7 +323,7 @@ The setting defaults to false and production Compose pins it to false. New non-n
 A static server must serve the contents of `travelsocial/` at the site root. Preserve all nested directories and return real files with HTML, CSS and JavaScript MIME types. For a local Nginx check, point a **local-only** static server block at this directory, include the standard MIME types, and use `try_files $uri $uri/ =404` under `location /`. The repository's `nginx` template proxies to FastAPI and does not describe a static virtual host. With the local server listening on 5500, verify the nested paths and confirm that missing files return 404. Do not run both servers on that port.
 
 ```sh
-for asset in views/home.html views/post-modal.html css/base.css js/bootstrap.js js/app.js js/local-media.js js/components/post-card.js js/utils/dom.js images/auth-background.jpg; do
+for asset in views/home.html views/post-modal.html css/base.css js/bootstrap.js js/app.js js/local-media.js js/components/post-card.js js/utils/dom.js images/auth-background.png; do
     curl --fail --silent --show-error --head "http://127.0.0.1:5500/$asset"
 done
 curl --head http://127.0.0.1:5500/views/missing.html

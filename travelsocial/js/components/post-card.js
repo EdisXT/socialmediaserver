@@ -1,7 +1,7 @@
-import { localMode } from "../config.js?v=05-recovery";
-import { localPhotoPrefix, storeLocal } from "../local-media.js?v=05-recovery";
-import { post, request } from "../api.js?v=05-recovery";
-import { activate, button, el, imageUrl, picture, reader, run, submit } from "../utils/dom.js?v=05-recovery";
+import { localMode } from "../config.js?v=07-auth";
+import { localPhotoPrefix, storeLocal } from "../local-media.js?v=07-auth";
+import { post, request } from "../api.js?v=07-auth";
+import { activate, button, el, imageUrl, picture, reader, run, submit } from "../utils/dom.js?v=07-auth";
 
 export function photos(item) {
     const urls = [...(item.images || []).map(image => image.image_url), ...(item.image_urls || []), item.image_url];
@@ -182,7 +182,7 @@ function feedCard(card, item, urls, data, author, context) {
 export function postCard(data, context) {
     const item = data.Post ?? data;
     const urls = photos(item);
-    const title = item.title || "Untitled trip";
+    const title = item.title || "Untitled post";
     const card = el("article");
     card.dataset.postId = item.id;
     if (context.kind === "feed") {
@@ -204,7 +204,7 @@ export function postCard(data, context) {
         card.append(profileLink(item.owner, context.navigate), el("h3", "", title),
             urls.length ? postPhoto(urls[0], title, "explore-photo") : null,
             el("p", "", item.content),
-            item.trip_type && el("p", "", "Trip type: " + item.trip_type),
+            item.trip_type && el("p", "", "Topic: " + item.trip_type),
             el("p", "", data.votes + " likes"), el("p", "", data.comments_count + " comments"));
     }
     return card;

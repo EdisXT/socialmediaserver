@@ -1,6 +1,6 @@
-import { request, uploadMedia } from "./api.js?v=05-recovery";
-import { photos, postPhoto } from "./components/post-card.js?v=05-recovery";
-import { activate, avatar, button, byId, el, imageUrl, setImage, reader, run, submit } from "./utils/dom.js?v=05-recovery";
+import { request, uploadMedia } from "./api.js?v=07-auth";
+import { photos, postPhoto } from "./components/post-card.js?v=07-auth";
+import { activate, avatar, button, byId, el, imageUrl, setImage, reader, run, submit } from "./utils/dom.js?v=07-auth";
 
 export function initModal() {
     const modal = byId("profile-post-modal");
@@ -54,7 +54,7 @@ export function initModal() {
         urls = [];
         index = 0;
         move(0);
-        title.textContent = "Loading trip…";
+        title.textContent = "Loading post…";
         for (const key of ["username", "story", "tags"]) {
             byId("profile-post-modal-" + key).replaceChildren();
         }
@@ -174,18 +174,18 @@ export function initProfiles(navigate, open, setFollowing) {
                 button("message-user-button", "Message", () => navigate("messages", user)), status));
         }
         byId("profile-trips-section").hidden = false;
-        trips.textContent = "Loading trips…";
+        trips.textContent = "Loading posts…";
         tripReads.load(signal => request("/posts/?user_id=" + user.id, { signal }), data => {
             trips.replaceChildren(...data.map(({ Post: item }) => {
                 const cover = photos(item)[0];
                 const card = el("div", "profile-trip-card", el("div", "profile-trip-image",
                     cover ? postPhoto(cover, item.title, "", true) : el("div", "profile-trip-no-image", "No image")),
-                    el("div", "profile-trip-info", el("h4", "", item.title || "Untitled trip")));
+                    el("div", "profile-trip-info", el("h4", "", item.title || "Untitled post")));
                 card.dataset.postId = item.id;
                 activate(card, () => open(item.id));
                 return card;
             }));
-            if (!data.length) trips.append(el("div", "profile-trips-empty", "This traveler hasn't shared any trips yet."));
+            if (!data.length) trips.append(el("div", "profile-trips-empty", "No posts yet."));
         });
     }
     function leave() {

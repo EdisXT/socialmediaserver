@@ -1,5 +1,5 @@
-import { request, session } from "./api.js?v=05-recovery";
-import { byId, run, submit } from "./utils/dom.js?v=05-recovery";
+import { request, session } from "./api.js?v=07-auth";
+import { byId, run, submit } from "./utils/dom.js?v=07-auth";
 
 const send = (path, body) => request(path, { method: "POST", anonymous: true, body });
 
@@ -14,7 +14,10 @@ export function initAuth() {
     const registration = byId("register-form");
     const result = byId("register-message");
 
-    submit(byId("login-form"), message, async () => {
+    const login = byId("login-form");
+    const signIn = login.querySelector('[type="submit"]');
+    submit(login, message, async () => {
+        signIn.textContent = "Signing in…";
         resend.hidden = true;
         try {
             const data = await send("/login", new URLSearchParams({
@@ -26,6 +29,8 @@ export function initAuth() {
             if (error.status !== 403 || !error.message.includes("verify your email")) throw error;
             message.textContent = "Please verify your email before logging in. Check your inbox for the verification email.";
             resend.hidden = false;
+        } finally {
+            signIn.textContent = "Sign in";
         }
     });
 
@@ -51,13 +56,13 @@ export function initAuth() {
                 password: byId("register-password").value
             });
             result.className = "auth-message-success";
-            result.textContent = "Account created! Check your email for a verification link. If it doesn't arrive, switch to Login and use Resend verification email.";
+            result.textContent = "Account created! Check your email for a verification link. If it doesn't arrive, return to Sign in and use Resend verification email.";
             registration.reset();
         } catch (error) {
             if (error.status) throw error;
             result.textContent = "We couldn't confirm registration. Try logging in or resending verification before creating another account.";
         } finally {
-            control.textContent = "Create Account";
+            control.textContent = "Create account";
         }
     });
 

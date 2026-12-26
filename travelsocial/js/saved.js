@@ -1,6 +1,6 @@
-import { request } from "./api.js?v=05-recovery";
-import { postCard } from "./components/post-card.js?v=05-recovery";
-import { byId, el, reader } from "./utils/dom.js?v=05-recovery";
+import { request } from "./api.js?v=07-auth";
+import { postCard } from "./components/post-card.js?v=07-auth";
+import { byId, el, reader } from "./utils/dom.js?v=07-auth";
 
 export function initSaved(open) {
     const list = byId("saved-posts-container");
@@ -10,11 +10,11 @@ export function initSaved(open) {
         if (!byId("saved-view").hidden) refresh();
     }
     function refresh() {
-        list.textContent = "Loading saved trips…";
+        list.textContent = "Loading saved posts…";
         reads.load(signal => request("/bookmarks/", { signal }), posts => {
             list.replaceChildren(...posts.map(item => postCard(item, { kind: "saved", open, remove })));
-            if (!posts.length) list.append(el("div", "saved-empty-state", el("h3", "", "No saved trips yet"),
-                el("p", "", "Bookmark trips you want to come back to and they will appear here.")));
+            if (!posts.length) list.append(el("div", "saved-empty-state", el("h3", "", "No saved posts yet"),
+                el("p", "", "Use the bookmark button to save a post.")));
         });
     }
     return { enter: refresh, leave: reads.cancel };

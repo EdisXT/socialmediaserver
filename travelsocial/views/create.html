@@ -1,6 +1,6 @@
 <section id="create-post-view" class="app-view" data-view-name="create">
     <header class="view-header">
-        <h2>Create a trip</h2>
+        <h2>Create a post</h2>
     </header>
     <form id="create-post-form" class="create-trip-form">
         <div class="create-photo-panel">
@@ -11,8 +11,8 @@
                     <circle cx="16" cy="19" r="4"/>
                     <path d="m6 34 9-7 6 5 10-12 12 13"/>
                 </svg>
-                <h3>Trip photos</h3>
-                <p id="photo-hint">Select one or more photos, or share just your story.</p>
+                <h3>Photos</h3>
+                <p id="photo-hint">Add one or more photos (optional).</p>
                 <label id="select-photos" for="post-image" class="photo-upload-button">Select photos</label>
                 <input id="post-image" type="file" accept="image/*" aria-describedby="photo-hint" multiple hidden>
             </div>
@@ -27,24 +27,24 @@
         </div>
         <div class="create-details-panel">
             <div>
-                <label for="post-title">Trip title</label>
-                <input id="post-title" type="text" placeholder="Give your adventure a name" required>
+                <label for="post-title">Title</label>
+                <input id="post-title" type="text" placeholder="Add a title" required>
             </div>
             <div>
-                <label for="post-content">Your story</label>
-                <textarea id="post-content" placeholder="Tell everyone about your trip…" required></textarea>
+                <label for="post-content">Post</label>
+                <textarea id="post-content" placeholder="What’s on your mind?" required></textarea>
             </div>
             <div>
-                <label for="post-trip-type">Trip type <span>(optional)</span></label>
-                <input id="post-trip-type" type="text" placeholder="Adventure, road trip, beach…">
+                <label for="post-trip-type">Topic <span>(optional)</span></label>
+                <input id="post-trip-type" type="text" placeholder="Music, art, sports…">
             </div>
             <div>
                 <label for="post-tags">Tags <span>(optional)</span></label>
-                <input id="post-tags" type="text" placeholder="beach, hiking, california" aria-describedby="tags-hint">
+                <input id="post-tags" type="text" placeholder="music, jazz, vinyl" aria-describedby="tags-hint">
                 <small id="tags-hint">Separate tags with commas.</small>
             </div>
             <p id="create-status" role="status"></p>
-            <button class="primary-button create-submit-button" type="submit">Share trip</button>
+            <button class="primary-button create-submit-button" type="submit">Publish post</button>
         </div>
     </form>
 </section>

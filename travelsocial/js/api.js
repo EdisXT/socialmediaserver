@@ -1,5 +1,5 @@
-import { apiOrigin, localMode } from "./config.js?v=05-recovery";
-import { storeLocal } from "./local-media.js?v=05-recovery";
+import { apiOrigin, localMode } from "./config.js?v=07-auth";
+import { storeLocal } from "./local-media.js?v=07-auth";
 
 // Bind signed-in requests to this document. Another tab can change storage
 // before its storage event reaches the old account's UI.

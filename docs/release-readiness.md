@@ -1,6 +1,6 @@
 # Vortex release review
 
-**Spec 05 · Local verification only · Release on hold.** The owner approved Specs 00–04 and provisionally accepted Spec 05. The follow-up is ready for final review. Review this working tree separately from authorizing a release. No staging environment was supplied. No production system, hosted workflow, DNS, provider account or live database was inspected or changed. No migration is part of this change.
+**Spec 05 · Local verification only · Release on hold.** The owner accepted implementation of Specs 00–05. **Production release remains blocked** pending owner verification. Start with the [owner-controlled walkthrough](release-walkthrough.md). Review this working tree separately from authorizing a release. No staging environment was supplied. No production system, hosted workflow, DNS, provider account or live database was inspected or changed. No migration is part of this change.
 
 ## Decision before release
 

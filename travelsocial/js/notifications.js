@@ -1,5 +1,5 @@
-import { request } from "./api.js?v=05-recovery";
-import { button, byId, el, picture, reader, run } from "./utils/dom.js?v=05-recovery";
+import { request } from "./api.js?v=07-auth";
+import { button, byId, el, picture, reader, run } from "./utils/dom.js?v=07-auth";
 
 const verbs = new Map([
     ["follow", "followed you"], ["like", "liked your post"],
@@ -30,7 +30,7 @@ export function initNotifications() {
         });
     }
     function row(item) {
-        const name = item.actor.username || "Traveler";
+        const name = item.actor.username || "Someone";
         const date = new Date(item.created_at).toLocaleString([], {
             month: "short", day: "numeric", hour: "numeric", minute: "2-digit"
         });

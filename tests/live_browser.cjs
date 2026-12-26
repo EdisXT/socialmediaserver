@@ -147,7 +147,7 @@ async function check() {
     await a.send("background unread");
     await a.wait("q('#message-input').value === ''");
     await delay(250);
-    const unread = "import('/js/api.js?v=05-recovery').then(api=>api.request('/messages/2?mark_read=false')).then(data=>data.messages.at(-1).is_read)";
+    const unread = "import('/js/api.js?v=07-auth').then(api=>api.request('/messages/2?mark_read=false')).then(data=>data.messages.at(-1).is_read)";
     assert.equal(await a.run(unread), false, "Hidden tab must preserve unread");
     await show();
     await b.wait("q('#messages-container').textContent.includes('background unread')");
@@ -160,7 +160,7 @@ async function check() {
     await b.wait("q('#messages-container').textContent.includes('while on inbox')");
     await b.wait("!q('.conversation-unread')");
     // A different peer must update the inbox without changing the open chat.
-    await c.run(`import('/js/api.js?v=05-recovery').then(api=>api.post('/messages/',{receiver_id:2,content:'other chat'})).then(()=>true)`);
+    await c.run(`import('/js/api.js?v=07-auth').then(api=>api.post('/messages/',{receiver_id:2,content:'other chat'})).then(()=>true)`);
     await b.wait("!!q('.conversation[data-user-id=\"3\"] .conversation-unread')");
     assert(await b.run("!q('#messages-container').textContent.includes('other chat')"));
     await b.run("click('#mobile-messages-back-button');window.pauseHistory=true;selectPeer(1)");

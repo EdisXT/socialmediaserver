@@ -24,6 +24,9 @@
             return local(url, options);
         }
         assert(origin === "http://127.0.0.1:8000", "API escaped loopback");
+        if (pathname === "/users/" && JSON.parse(options.body).username === "rejected") {
+            return Response.json({ detail: unsafe + "x".repeat(200) }, { status: 409 });
+        }
         calls.push(options.method + " " + pathname);
         if (pathname === "/forgot-password" || pathname === "/reset-password") {
             assert(!search && !options.headers.Authorization, "Recovery must be anonymous");
@@ -96,6 +99,21 @@
         $(selector).dispatchEvent(new Event("change"));
     }
     const go = name => click('.sidebar [data-view="' + name + '"]');
+    function checkAuth(form) {
+        const photo = $(".auth-visual");
+        assert(photo.childElementCount === 0 && !photo.textContent.trim() &&
+            photo.getAttribute("aria-hidden") === "true", "Landscape must be decorative");
+        assert(Boolean(photo.offsetWidth) === (width >= 768), "Landscape breakpoint");
+        assert(!document.body.innerText.includes("Vortex"), "Unexpected branding");
+        assert([...document.querySelectorAll("#auth-view [hidden]")].every(node => !node.getClientRects().length),
+            "Hidden authentication controls must stay hidden");
+        assert(document.documentElement.scrollWidth <= width, "Authentication overflow");
+        assert(document.body.classList.contains("dark-mode") === (localStorage["vortex-theme"] === "dark"),
+            "Authentication theme mismatch");
+        for (const input of $(form).querySelectorAll("input")) {
+            assert(input.labels.length && input.autocomplete && input.offsetHeight >= 48, "Field usability");
+        }
+    }
     async function check() {
         if (!sessionStorage.phase || sessionStorage.phase === "fragment") {
             await wait('[role="alert"] button');
@@ -110,10 +128,12 @@
             assert(innerWidth === width && document.documentElement.scrollWidth <= innerWidth, "Reset overflow");
             if (phase === "request-reset") {
                 await wait("#request-reset:not([hidden])");
+                checkAuth("#request-reset");
                 fill("#reset-email", "hello@example.com");
                 submit("#request-reset");
                 submit("#request-reset");
                 await contains("#reset-message", "check your inbox");
+                assert($("#another-link").offsetWidth && !$("#request-reset").offsetWidth, "Recovery next step");
                 assert(count("POST /forgot-password") === 1, "Duplicate reset request");
                 sessionStorage.phase = "reset";
                 location.assign("/__open-mail");
@@ -127,6 +147,7 @@
                 return;
             }
             await wait("#change-password:not([hidden])");
+            checkAuth("#change-password");
             assert(!document.body.innerText.includes("token="), "Reset token in page");
             assert(!JSON.stringify([localStorage, sessionStorage]).includes("eyJ"), "Stored reset token");
             fill("#new-password", "recovered-pass");
@@ -180,11 +201,13 @@
         }
         if (sessionStorage.phase === "logout") {
             assert(!localStorage.token && !calls.length && !$("#auth-view").hidden, "Logout");
+            localStorage["vortex-theme"] = "dark";
             sessionStorage.phase = "request-reset";
             click('a[href="/reset-password/"]');
             return;
         }
         if (sessionStorage.phase === "reset-login") {
+            checkAuth("#login-form");
             fill("#email", "hello@example.com");
             fill("#password", "password123");
             submit("#login-form");
@@ -200,16 +223,35 @@
         }
         if (sessionStorage.phase === "auth") {
             assert(!calls.length, "Signed out API calls");
+            checkAuth("#login-form");
+            const forgot = $("#login-form .auth-link").getBoundingClientRect();
+            const password = $("#password").getBoundingClientRect();
+            assert(forgot.top >= password.bottom && Math.abs(forgot.right - password.right) < 1,
+                "Forgot password placement");
             click("#show-register-button");
+            checkAuth("#register-form");
+            assert(document.activeElement === $("#register-email"), "Registration focus");
+            fill("#register-email", "invalid");
+            submit("#register-form");
+            assert(!calls.length && $("#register-email").validity.typeMismatch, "Email validation");
             fill("#register-email", "local@example.com");
-            fill("#register-username", "local");
+            fill("#register-username", "rejected");
             fill("#register-password", "password123");
             submit("#register-form");
+            await contains("#register-message", unsafe);
+            checkAuth("#register-form");
+            assert(!$("#register-message img") && !window.injected, "Unsafe registration message");
+            fill("#register-username", "local");
+            submit("#register-form");
+            assert($("#register-form button").disabled, "Registration pending state");
             await contains("#register-message", "Account created");
             click("#show-login-button");
+            assert(document.activeElement === $("#email"), "Login focus");
             fill("#email", "local@example.com");
             fill("#password", "password123");
             submit("#login-form");
+            assert($("#login-form button").disabled && $("#login-form button").textContent === "Signing in…",
+                "Login pending state");
             await wait("#resend-verification-button:not([hidden])");
             click("#resend-verification-button");
             await contains("#login-message", "Verification email sent");
@@ -344,7 +386,7 @@
         assert(searches === count("GET /posts/"), "Redundant initial Explore load");
         fill("#explore-search", "no results");
         submit("#explore-form");
-        await contains("#explore-results", "No trips found");
+        await contains("#explore-results", "No posts found");
         fill("#explore-search", "#hike");
         submit("#explore-form");
         await contains("#explore-results", unsafe);

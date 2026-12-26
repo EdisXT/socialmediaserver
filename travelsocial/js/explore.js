@@ -1,6 +1,6 @@
-import { request } from "./api.js?v=05-recovery";
-import { postCard, profileLink } from "./components/post-card.js?v=05-recovery";
-import { button, byId, el, reader } from "./utils/dom.js?v=05-recovery";
+import { request } from "./api.js?v=07-auth";
+import { postCard, profileLink } from "./components/post-card.js?v=07-auth";
+import { button, byId, el, reader } from "./utils/dom.js?v=07-auth";
 
 export function initExplore(navigate) {
     function search(form, target, path, render, empty) {
@@ -23,14 +23,14 @@ export function initExplore(navigate) {
     }
     const discover = search("explore-form", "explore-results", () => "/posts/?" + new URLSearchParams({
         search: byId("explore-search").value, sort: byId("explore-sort").value
-    }), data => postCard(data, { kind: "explore", navigate }), "No trips found.");
+    }), data => postCard(data, { kind: "explore", navigate }), "No posts found.");
     search("user-search-form", "user-search-results",
         () => "/users/search?query=" + encodeURIComponent(byId("user-search-input").value),
         user => {
             const link = profileLink(user, navigate);
-            link.textContent = "View Profile";
+            link.textContent = "View profile";
             return el("div", "user-search-result", el("strong", "", user.username || "No username"), link);
-        }, "No travelers found.");
+        }, "No matching users.");
     let opened = false;
     return {
         enter() {

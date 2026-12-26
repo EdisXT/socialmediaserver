@@ -1,4 +1,4 @@
-import { localKey, localPhotoPrefix, readLocal } from "../local-media.js?v=05-recovery";
+import { localKey, localPhotoPrefix, readLocal } from "../local-media.js?v=07-auth";
 
 export const byId = id => document.getElementById(id);
 

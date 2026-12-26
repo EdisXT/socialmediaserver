@@ -79,7 +79,7 @@ test("media ignores unsafe, remote local-test and duplicate URLs", () => {
     for (const url of ["javascript:alert(1)", "data:text/html,x", "blob:" + location.origin + "/abc", "//remote.invalid/a", "https://example.org/a"]) {
         assert.equal(imageUrl(url), null);
     }
-    const url = "/images/auth-background.jpg";
+    const url = "/images/auth-background.png";
     assert.deepEqual(photos({ images: [{ image_url: url }], image_url: url }), [location.origin + url]);
     assert.deepEqual(photos({ image_url: url }), [location.origin + url]);
 });

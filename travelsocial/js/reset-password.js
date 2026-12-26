@@ -12,8 +12,14 @@ async function startRecovery() {
     let token = tokens.length === 1 ? tokens[0] : "";
     tokens.length = 0;
 
+    // A blocked preference store must not prevent an anonymous password reset.
+    try {
+        document.body.classList.toggle("dark-mode", localStorage.getItem("vortex-theme") === "dark");
+    } catch {
+        // Keep the default light theme.
+    }
     const [{ request }, { submit }] = await Promise.all([
-        import("./api.js?v=05-recovery"), import("./utils/dom.js?v=05-recovery")
+        import("./api.js?v=07-auth"), import("./utils/dom.js?v=07-auth")
     ]);
     const requestForm = document.querySelector("#request-reset");
     const changeForm = document.querySelector("#change-password");
