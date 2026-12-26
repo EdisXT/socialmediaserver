@@ -25,8 +25,9 @@ socket=$(mktemp -d /tmp/vortex-socket.XXXXXXXX)
 export PGHOST="$socket"
 export PGPORT=55491 PGUSER=drill PGDATABASE=drill
 initdb -D "$tmp/pg" -U drill --auth-local=trust --auth-host=reject >"$tmp/init.log" 2>&1
-pg_ctl -D "$tmp/pg" -o "-c listen_addresses='' -k $socket -p 55491" -l "$tmp/server.log" -w start >/dev/null
-trap 'pg_ctl -D "$tmp/pg" -m fast -w stop >/dev/null || echo "Check private drill cluster shutdown"' EXIT
+# Do not let the temporary postmaster take ownership of the operator's terminal.
+pg_ctl -D "$tmp/pg" -o "-c listen_addresses='' -k $socket -p 55491" -l "$tmp/server.log" -w start </dev/null >"$tmp/start.log" 2>&1
+trap 'pg_ctl -D "$tmp/pg" -m fast -w stop </dev/null >"$tmp/stop.log" 2>&1 || { echo "STOP: check private drill cluster shutdown" >&2; exit 1; }' EXIT
 createdb -h "$socket" -p 55491 -U drill drill
 [[ $(psql -XAtqc 'show data_directory') == "$(cd "$tmp/pg" && pwd -P)" || $(psql -XAtqc 'show data_directory') == "$tmp/pg" ]]
 pg_restore -w --no-owner --no-privileges --exit-on-error --single-transaction -d drill app.dump >"$tmp/restore.log" 2>&1
@@ -39,3 +40,16 @@ psql -XqAt -v ON_ERROR_STOP=1 -f "$tmp/query.sql" >"$tmp/actual" 2>"$tmp/check.l
 cmp -s counts.txt "$tmp/actual"
 [[ $(psql -XAtqc "select count(*) from pg_constraint where not convalidated and connamespace='public'::regnamespace") == 0 ]]
 echo "PASS: checksums, restore, head, 11 table counts and validated constraints. Private drill files retained."
+if [[ -n ${VORTEX_EXPECTED_DATA:-} ]]; then
+    python3 -I -B - "$kit" <<'PY'
+import os,runpy,sys
+signature = runpy.run_path(sys.argv[1]+'/server.py')['data_signature']
+try:
+    actual = signature(['psql','-XqAtw','-v','ON_ERROR_STOP=1','-d','drill'])
+except Exception:
+    sys.exit('STOP: could not verify restored contents')
+if actual != os.environ['VORTEX_EXPECTED_DATA']:
+    sys.exit('STOP: live data differs from the backup. Review later writes and recovery coverage.')
+print('PASS all 11 application tables match the live comparison snapshot.')
+PY
+fi

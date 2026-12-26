@@ -94,6 +94,9 @@ stage)
     cp -R travelsocial "$web"
     chmod -R u=rwX,go=rX "$web"
     [[ -s $web/reset-password/index.html && -s $web/js/bootstrap.js ]]
+    [[ -s $web/images/auth-background.png && -s /var/www/travelsocial/index.html ]]
+    grep -Fq 'js/bootstrap.js?v=07-auth' "$web/index.html"
+    grep -Fq 'js/reset-password.js?v=07-auth' "$web/reset-password/index.html"
     ln -s /var/www/travelsocial "$current"
     # Split the reviewed template without replacing the actual TLS vhost.
     sed '/^server {/,$d' nginx >"$state/zones"
@@ -105,7 +108,8 @@ map \$arg_v \$vortex_root {
     default $current;
     04-live /var/www/travelsocial;
     05-release /var/www/travelsocial;
-    05-recovery $web;
+    05-recovery /var/www/travelsocial;
+    07-auth $web;
 }
 EOF
     install -m 644 "$state/zones" /etc/nginx/conf.d/vortex-zones.conf
@@ -141,15 +145,21 @@ proxy)
     touch "$state/nginx-ok"
     echo 'Approved TLS vhosts reloaded under verified maintenance.'
     ;;
-backend)
+backend|retry-backend)
     [[ $(stat -c '%u:%a' "$cfg") == 0:600 ]]
-    [[ -f $state/nginx-ok && -f $state/staged && -f $hold && ! -e $override && ! -L $override ]]
+    [[ -f $state/nginx-ok && -f $state/staged && -f $hold && ! -L $override ]]
     [[ $(readlink "$current") == /var/www/travelsocial ]]
     nginx -t >/dev/null 2>&1
     maintenance
-    confirm DEPLOY
-    [[ -d /etc/systemd/system/api.service.d ]] || install -d -m 755 /etc/systemd/system/api.service.d
-    install -m 644 "$state/unit" "$override"
+    if [[ $1 == backend ]]; then
+        [[ ! -e $override ]]
+        confirm DEPLOY
+        [[ -d /etc/systemd/system/api.service.d ]] || install -d -m 755 /etc/systemd/system/api.service.d
+        install -m 644 "$state/unit" "$override"
+    else
+        cmp -s "$state/unit" "$override"
+        confirm RETRY
+    fi
     systemctl daemon-reload
     systemctl restart api.service
     for i in {1..30}; do
@@ -167,16 +177,27 @@ frontend)
     [[ -f $state/backend-ok && -f $hold && $(readlink "$current") == /var/www/travelsocial ]]
     maintenance
     health
+    echo 'Confirm old privileged credentials remediated, both pgAdmin connections tested, and origin protected.'
+    confirm SECURED
+    touch "$state/credentials-ok"
     confirm FRONTEND
     static_switch "$web"
     nginx -t >/dev/null 2>&1
     echo 'Static root switched. Maintenance remains active.'
     ;;
-open)
-    [[ -f $hold && $(readlink "$current") == "$web" ]]
+open|open-previous)
+    [[ -f $state/backend-ok && -f $state/credentials-ok && -f $hold ]]
     maintenance
     health
-    confirm OPEN
+    nginx -t >/dev/null 2>&1
+    if [[ $1 == open ]]; then
+        [[ $(readlink "$current") == "$web" ]]
+        confirm OPEN
+    else
+        [[ -f $state/static-reverted && $(readlink "$current") == /var/www/travelsocial ]]
+        echo 'Require the preserved frontend tested with the new restricted API and owner rollback approval.'
+        confirm COMPATIBLE
+    fi
     mv "$hold" "$state/hold-released"
     echo 'Traffic enabled. Start canary checks immediately.'
     ;;
@@ -191,6 +212,7 @@ static-rollback)
     maintenance
     confirm REVERT-STATIC
     static_switch /var/www/travelsocial
+    touch "$state/static-reverted"
     echo 'Previous static root selected under maintenance. Keep the upgraded API.'
     ;;
 isolate)
@@ -200,5 +222,5 @@ isolate)
     systemctl stop api.service
     echo 'Maintenance held. Failed release stopped. Do not activate the legacy privileged service.'
     ;;
-*) echo 'Use stage, hold, proxy, backend, frontend, open, static-rollback or isolate and the approved SHA'; exit 2 ;;
+*) echo 'Use stage, hold, proxy, backend, retry-backend, frontend, open, static-rollback, open-previous or isolate and the approved SHA'; exit 2 ;;
 esac

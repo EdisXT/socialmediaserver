@@ -8,7 +8,7 @@ import yaml
 def test_only_local_checks_are_configured():
     workflows = Path(__file__).resolve().parents[1] / ".github" / "workflows"
     files = [p for p in workflows.iterdir() if p.suffix in (".yml", ".yaml")]
-    assert files == [workflows / "build-deploy.yml"]
+    assert files == [workflows / "vortex-checks.yml"]
     source = files[0].read_text()
     # BaseLoader keeps the GitHub Actions 'on' key as text.
     workflow = yaml.load(source, Loader=yaml.BaseLoader)
