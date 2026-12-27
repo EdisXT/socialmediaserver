@@ -1,73 +1,74 @@
-from fastapi.testclient import TestClient
+from contextlib import nullcontext
+import asyncio
+from uuid import uuid4
+
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import Session
+
+from tests import database
 
 from app import models, email_utils
 from app.main import app
 from app.oauth2 import create_access_token
-from app.config import settings
 from app.database import get_db, Base
 
 
-# Use a separate test database
-SQLALCHEMY_DATABASE_URL = (
-    f"postgresql://{settings.database_username}:"
-    f"{settings.database_password}@"
-    f"{settings.database_hostname}:"
-    f"{settings.database_port}/"
-    f"{settings.database_name}_test"
-)
-
-engine = create_engine(SQLALCHEMY_DATABASE_URL)
-
-TestingSessionLocal = sessionmaker(
-    autocommit=False,
-    autoflush=False,
-    bind=engine
-)
+@pytest.fixture(scope="session")
+def test_engine():
+    engine = create_engine(database.test_database_url())
+    try:
+        yield engine
+    finally:
+        engine.dispose()
 
 
 @pytest.fixture()
-def session():
-    Base.metadata.drop_all(bind=engine)
-    Base.metadata.create_all(bind=engine)
+def session(test_engine):
+    # Keep DDL, data and route-level commits inside one rollback per test.
+    with test_engine.connect() as connection:
+        transaction = connection.begin()
+        try:
+            schema = f"pytest_{uuid4().hex}"
+            connection.exec_driver_sql(f"CREATE SCHEMA {schema}")
+            connection.exec_driver_sql(f"SET LOCAL search_path TO {schema}")
+            Base.metadata.create_all(bind=connection)
+            with Session(bind=connection, autoflush=False, join_transaction_mode="create_savepoint") as db:
+                yield db
+        finally:
+            transaction.rollback()
 
-    db = TestingSessionLocal()
-
-    try:
-        yield db
-    finally:
-        db.close()
 
 @pytest.fixture(autouse=True)
-def mock_email_functions(monkeypatch):
-    monkeypatch.setattr(
-        email_utils,
-        "send_verification_email",
-        lambda *args, **kwargs: None
-    )
+def mock_mail(monkeypatch):
+    outbox = []
+    monkeypatch.setattr(email_utils.settings, "resend_api_key", "test")
+    monkeypatch.setattr(email_utils.resend.Emails, "send", outbox.append)
+    return outbox
 
-    monkeypatch.setattr(
-        email_utils,
-        "send_password_reset_email",
-        lambda *args, **kwargs: None
-    )
 
 @pytest.fixture()
-def client(session):
+def client(session, monkeypatch):
+    # Rollback fixtures have no committed notifications. Never start the real
+    # listener against ambient settings or open a non-test socket auth session.
+    async def isolated_listener(hub):
+        hub.ready = True
+        await asyncio.Event().wait()
+
+    monkeypatch.setattr("app.main.listen", isolated_listener)
+    monkeypatch.setattr("app.routers.realtime.SessionLocal", lambda: nullcontext(session))
+
     def override_get_db():
-        try:
-            yield session
-        finally:
-            pass
+        yield session
 
     app.dependency_overrides[get_db] = override_get_db
 
-    with TestClient(app) as test_client:
-        yield test_client
-
-    app.dependency_overrides.clear()
+    try:
+        with TestClient(app) as test_client:
+            yield test_client
+    finally:
+        app.dependency_overrides.pop(get_db, None)
 
 
 @pytest.fixture

@@ -1,0 +1,62 @@
+name: Vortex checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: vortex
+          POSTGRES_PASSWORD: disposable-ci-only
+          POSTGRES_DB: socialmedia_test
+        ports:
+          - "127.0.0.1:5432:5432"
+        options: >-
+          --health-cmd "pg_isready -U vortex -d socialmedia_test"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      DATABASE_HOSTNAME: 127.0.0.1
+      DATABASE_PORT: "5432"
+      DATABASE_NAME: socialmedia
+      DATABASE_USERNAME: vortex
+      DATABASE_PASSWORD: disposable-ci-only
+      ALGORITHM: HS256
+      ACCESS_TOKEN_EXPIRE_MINUTES: "30"
+      EMAIL_USERNAME: test
+      EMAIL_PASSWORD: test
+      RESEND_API_KEY: disabled
+      FRONTEND_URL: http://127.0.0.1:5500
+      API_URL: http://127.0.0.1:8000
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@83679a892e2d95755f2dac6acb0bfd1e9ac5d548 # v6.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "24"
+      - run: python -m pip install -r requirements.txt
+      - run: python -c 'import secrets; print("SECRET_KEY=" + secrets.token_hex(32))' >> "$GITHUB_ENV"
+      - run: python -m pytest -q tests
+      - run: node --test tests/config.test.js
+      - run: CHROME="$(command -v google-chrome)" python -m pytest -q tests/browser_smoke.py
+      - name: Validate Compose templates offline
+        env:
+          VORTEX_API_IMAGE: example.invalid/vortex:ci
+          VORTEX_PROXY_IP: 127.0.0.1
+        run: |
+          docker compose --env-file .env.example -f docker-compose-dev.yml config --quiet
+          docker compose --env-file .env.example -f docker-compose-prod.yml config --quiet

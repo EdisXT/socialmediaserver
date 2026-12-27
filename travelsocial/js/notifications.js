@@ -1,431 +1,63 @@
-// ========================================
-// NOTIFICATIONS
-// ========================================
+import { request } from "./api.js?v=07-auth";
+import { button, byId, el, picture, reader, run } from "./utils/dom.js?v=07-auth";
 
-const notificationCount =
-    document.getElementById(
-        "sidebar-notification-count"
-    );
+const verbs = new Map([
+    ["follow", "followed you"], ["like", "liked your post"],
+    ["comment", "commented on your post"], ["message", "sent you a message"]
+]);
 
-const pageNotificationCount =
-    document.getElementById("notification-count");
+export function initNotifications() {
+    const list = byId("notifications-container");
+    const count = byId("sidebar-notification-count");
+    const reads = reader(list);
+    const all = byId("mark-all-read-button");
+    const status = el("div", "action-status");
+    status.role = "status";
+    list.before(status);
+    const counts = reader(status);
 
-const loadNotificationsButton =
-    document.getElementById(
-        "load-notifications-button"
-    );
-
-const markAllReadButton =
-    document.getElementById(
-        "mark-all-read-button"
-    );
-
-const notificationsContainer =
-    document.getElementById(
-        "notifications-container"
-    );
-
-
-// ========================================
-// GET UNREAD COUNT
-// ========================================
-
-function loadUnreadCount() {
-
-    if (!token) {
-        return;
-    }
-
-
-    fetch(
-        `${API_URL}/notifications/unread-count`,
-        {
-
-            method: "GET",
-
-            headers: {
-
-                "Authorization":
-                    `Bearer ${token}`
-
-            }
-
-        }
-    )
-
-        .then(function (response) {
-
-            return response.json();
-
-        })
-
-        .then(function (data) {
-
-
-            notificationCount.textContent =
-                data.unread_count;
-
-            if (pageNotificationCount) {
-                pageNotificationCount.textContent =
-                data.unread_count;
-            }
-
+    function refreshCount() {
+        counts.load(signal => request("/notifications/unread-count", { signal }), data => {
+            count.textContent = byId("notification-count").textContent = data.unread_count;
+            count.hidden = !data.unread_count;
         });
-
-}
-
-
-// ========================================
-// LOAD NOTIFICATIONS
-// ========================================
-
-function loadNotifications() {
-
-    fetch(
-        `${API_URL}/notifications/`,
-        {
-
-            method: "GET",
-
-            headers: {
-
-                "Authorization":
-                    `Bearer ${token}`
-
-            }
-
-        }
-    )
-
-        .then(function (response) {
-
-            return response.json();
-
-        })
-
-        .then(function (notifications) {
-
-
-            notificationsContainer.innerHTML =
-                "";
-
-
-            if (notifications.length === 0) {
-
-                notificationsContainer.innerHTML = `
-        <div class="notifications-empty-state">
-
-            <div class="notifications-empty-icon">
-                ♡
-            </div>
-
-            <h3>No notifications yet</h3>
-
-            <p>
-                When someone likes, comments on, or follows you,
-                you'll see it here.
-            </p>
-
-        </div>
-    `;
-
-                return;
-            }
-
-            notifications.forEach(function (notification) {
-
-                const actorName =
-                    notification.actor.username || "Traveler";
-
-                const actorInitial =
-                    actorName.charAt(0).toUpperCase();
-
-                const actorPicture =
-                    notification.actor.profile_picture;
-
-                let message = "";
-
-                if (notification.type === "follow") {
-                    message = "followed you";
-                }
-
-                else if (notification.type === "like") {
-                    message = "liked your post";
-                }
-
-                else if (notification.type === "comment") {
-                    message = "commented on your post";
-                }
-
-                else if (notification.type === "message") {
-                    message = "sent you a message";
-                }
-
-                else {
-                    message = "sent you a notification";
-                }
-
-
-                // Profile picture or first-letter fallback
-                const avatarHTML = actorPicture
-                    ? `
-            <img
-                src="${actorPicture}"
-                alt="${actorName}"
-                class="notification-avatar-image"
-            >
-        `
-                    : `
-            <div class="notification-avatar-fallback">
-                ${actorInitial}
-            </div>
-        `;
-
-
-                const notificationDate =
-                    new Date(notification.created_at);
-
-                const formattedTime =
-                    notificationDate.toLocaleString([], {
-                        month: "short",
-                        day: "numeric",
-                        hour: "numeric",
-                        minute: "2-digit"
-                    });
-
-
-                notificationsContainer.innerHTML += `
-
-        <div
-            class="notification-item ${notification.is_read ? "notification-read" : "notification-unread"}"
-            data-notification-id="${notification.id}"
-        >
-
-            <div class="notification-avatar">
-                ${avatarHTML}
-            </div>
-
-
-            <div class="notification-content">
-
-                <p class="notification-message">
-                    <strong>${actorName}</strong>
-                    ${message}
-                </p>
-
-                <span class="notification-time">
-                    ${formattedTime}
-                </span>
-
-            </div>
-
-
-            <div class="notification-right">
-
-                ${notification.is_read
-                        ? `
-                            <span
-                                class="notification-read-indicator"
-                                title="Read"
-                            >
-                                ✓
-                            </span>
-                        `
-                        : `
-                            <span
-                                class="notification-unread-dot"
-                                title="Unread"
-                            ></span>
-
-                            <button
-                                class="mark-read-button"
-                                data-notification-id="${notification.id}"
-                                type="button"
-                            >
-                                Mark read
-                            </button>
-                        `
-                    }
-
-            </div>
-
-        </div>
-    `;
-
-            });
-
+    }
+    function mark(control, path) {
+        run(control, status, async () => {
+            await request("/notifications/" + path, { method: "PATCH" });
+            if (byId("notifications-view").hidden) refreshCount();
+            else refresh();
         });
-
-}
-
-
-// ========================================
-// LOAD NOTIFICATIONS BUTTON
-// ========================================
-
-loadNotificationsButton.addEventListener(
-    "click",
-    function () {
-
-        loadNotifications();
-
-        loadUnreadCount();
-
     }
-);
-
-
-// ========================================
-// MARK ONE NOTIFICATION READ
-// ========================================
-
-document.addEventListener(
-    "click",
-    function (event) {
-
-        if (
-            !event.target.classList.contains(
-                "mark-read-button"
-            )
-        ) {
-            return;
+    function row(item) {
+        const name = item.actor.username || "Someone";
+        const date = new Date(item.created_at).toLocaleString([], {
+            month: "short", day: "numeric", hour: "numeric", minute: "2-digit"
+        });
+        const right = el("div", "notification-right");
+        if (item.is_read) right.append(el("span", "notification-read-indicator", "✓"));
+        else {
+            const read = button("mark-read-button", "Mark read", () => mark(read, item.id + "/read"));
+            right.append(el("span", "notification-unread-dot"), read);
         }
-
-
-        const notificationId =
-            event.target.dataset.notificationId;
-
-
-        fetch(
-            `${API_URL}/notifications/${notificationId}/read`,
-            {
-
-                method: "PATCH",
-
-                headers: {
-
-                    "Authorization":
-                        `Bearer ${token}`
-
-                }
-
-            }
-        )
-
-            .then(function (response) {
-
-                if (!response.ok) {
-
-                    console.log(
-                        "Could not mark notification read:",
-                        response.status
-                    );
-
-                    return;
-
-                }
-
-
-                console.log(
-                    "Notification marked read"
-                );
-
-
-                loadNotifications();
-
-                loadUnreadCount();
-
-            });
-
+        return el("div", "notification-item " + (item.is_read ? "notification-read" : "notification-unread"),
+            el("div", "notification-avatar", picture(item.actor.profile_picture, name, "notification-avatar-image",
+                el("div", "notification-avatar-fallback", name[0].toUpperCase()))),
+            el("div", "notification-content", el("p", "notification-message", el("strong", "", name),
+                " ", verbs.get(item.type) || "sent you a notification"), el("span", "notification-time", date)), right);
     }
-);
-
-
-// ========================================
-// MARK ALL NOTIFICATIONS READ
-// ========================================
-
-markAllReadButton.addEventListener(
-    "click",
-    function () {
-
-        fetch(
-            `${API_URL}/notifications/read-all`,
-            {
-
-                method: "PATCH",
-
-                headers: {
-
-                    "Authorization":
-                        `Bearer ${token}`
-
-                }
-
-            }
-        )
-
-            .then(function (response) {
-
-                if (!response.ok) {
-
-                    console.log(
-                        "Could not mark all notifications read:",
-                        response.status
-                    );
-
-                    return;
-
-                }
-
-
-                console.log(
-                    "All notifications marked read"
-                );
-
-
-                loadNotifications();
-
-                loadUnreadCount();
-
-            });
-
+    function refresh() {
+        refreshCount();
+        reads.load(signal => request("/notifications/", { signal }), data => {
+            list.replaceChildren(...data.map(row));
+            if (!data.length) list.append(el("div", "notifications-empty-state",
+                el("div", "notifications-empty-icon", "♡"), el("h3", "", "No notifications yet"),
+                el("p", "", "When someone likes, comments on, or follows you, you'll see it here.")));
+        });
     }
-);
-
-// ========================================
-// SIDEBAR NOTIFICATIONS
-// ========================================
-
-const notificationsNavButton =
-    document.querySelector(
-        '[data-view="notifications"]'
-    );
-
-
-if (notificationsNavButton) {
-
-    notificationsNavButton.addEventListener(
-        "click",
-        function () {
-
-            loadNotifications();
-
-            loadUnreadCount();
-
-        }
-    );
-
+    byId("load-notifications-button").onclick = refresh;
+    all.onclick = () => mark(all, "read-all");
+    refreshCount();
+    setInterval(() => { if (!document.hidden) refreshCount(); }, 10000);
+    return { enter: refresh, leave: reads.cancel, refreshCount };
 }
-
-// ========================================
-// LOAD COUNT WHEN PAGE OPENS
-// ========================================
-
-loadUnreadCount();
-
-setInterval(function () {
-
-    loadUnreadCount();
-
-}, 10000);

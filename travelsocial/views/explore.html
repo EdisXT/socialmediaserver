@@ -1,0 +1,66 @@
+<section id="explore-view" class="app-view" data-view-name="explore">
+
+    <div class="explore-page">
+
+        <header class="view-header">
+            <h2>Explore</h2>
+        </header>
+
+        <!-- MAIN TRIP SEARCH -->
+
+        <div class="explore-search-card">
+
+            <form id="explore-form">
+
+                <div class="explore-main-search">
+
+                    <span class="explore-search-icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="11" cy="11" r="7"></circle>
+                            <line x1="16.65" y1="16.65" x2="21" y2="21"></line>
+                        </svg>
+                    </span>
+
+                    <input id="explore-search" type="text"
+                        aria-label="Search posts" placeholder="Search posts, topics or tags…">
+
+                </div>
+
+
+                <div class="explore-filters">
+
+                    <select id="explore-sort" aria-label="Sort posts">
+                        <option value="newest">Newest</option>
+                        <option value="oldest">Oldest</option>
+                        <option value="most_liked">Most liked</option>
+
+                    </select>
+
+                    <button class="explore-search-button" type="submit">
+                        Explore
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+
+        <div class="explore-section">
+            <h3>Posts</h3>
+            <div id="explore-results" aria-live="polite"></div>
+        </div>
+
+        <div class="explore-section travelers-section">
+            <h3>Find people</h3>
+            <form id="user-search-form" class="traveler-search-form">
+                <input id="user-search-input" aria-label="Search by username" type="text"
+                       placeholder="Search by username" required>
+                <button type="submit">Search</button>
+            </form>
+            <div id="user-search-results" aria-live="polite"></div>
+        </div>
+    </div>
+</section>

@@ -1,0 +1,196 @@
+<section id="profile-view" class="app-view" data-view-name="profile">
+
+    <div class="view-header">
+        <h2>Profile</h2>
+    </div>
+
+
+    <!-- ========================= -->
+    <!-- MY PROFILE -->
+    <!-- ========================= -->
+
+    <div id="my-profile-section" class="profile-main-card">
+
+        <div class="profile-top">
+
+            <div class="profile-main-info">
+
+                <div class="profile-name-row">
+
+                    <h3>My Profile</h3>
+
+                    <div class="profile-buttons">
+
+                        <button id="open-edit-profile-button" type="button">
+                            Edit Profile
+                        </button>
+
+                    </div>
+
+                </div>
+
+                <div id="my-profile-container">
+
+                    <p class="profile-placeholder-text">
+                        Loading profile…
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- ========================= -->
+    <!-- EDIT PROFILE -->
+    <!-- ========================= -->
+
+    <div class="profile-edit-card" id="profile-edit-card" hidden>
+
+        <div class="profile-section-header">
+
+            <div>
+                <h3>Edit Profile</h3>
+            </div>
+
+        </div>
+
+
+        <form id="edit-profile-form">
+
+            <div class="profile-form-group">
+
+                <label for="edit-username">
+                    Username
+                </label>
+
+                <input id="edit-username" type="text" placeholder="Username">
+
+            </div>
+
+
+            <div class="profile-form-group">
+
+                <label for="edit-bio">
+                    Bio
+                </label>
+
+                <textarea id="edit-bio" placeholder="Tell people about yourself…"></textarea>
+
+            </div>
+
+
+            <div class="profile-form-group">
+
+                <label for="edit-profile-picture">
+                    Profile Picture
+                </label>
+
+                <div class="profile-picture-editor">
+
+                    <div class="profile-picture-preview-wrapper">
+
+                        <img id="profile-picture-preview" class="profile-picture-preview"
+                            alt="Profile picture preview" hidden>
+
+                        <div id="profile-picture-placeholder" class="profile-picture-placeholder">
+                            No photo
+                        </div>
+
+                    </div>
+
+                    <div class="profile-picture-upload-controls">
+
+                        <label for="edit-profile-picture" class="profile-picture-upload-button">
+                            Choose photo
+                        </label>
+
+                        <input id="edit-profile-picture" type="file" accept="image/*" hidden>
+
+                        <button id="remove-profile-picture-button" type="button"
+                            class="remove-profile-picture-button">
+                            Remove
+                        </button>
+
+                        <p class="profile-picture-upload-hint">
+                            Preview your profile photo before saving.
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <div class="profile-form-group">
+
+                <label for="edit-home-country">
+                    Home Country
+                </label>
+
+                <input id="edit-home-country" type="text" placeholder="Home country">
+
+            </div>
+
+
+            <div class="profile-form-actions">
+
+                <button id="cancel-edit-profile-button" type="button">
+                    Cancel
+                </button>
+
+                <button type="submit">
+                    Save Changes
+                </button>
+
+            </div>
+
+        </form>
+
+        <p id="edit-profile-message"></p>
+
+    </div>
+
+
+    <!-- ========================= -->
+    <!-- SEARCHED USER PROFILE -->
+    <!-- ========================= -->
+
+    <div id="traveler-profile-section" class="profile-discovered-section" hidden>
+
+        <h3>About</h3>
+
+        <div id="profile-container">
+
+            <p>
+                Loading profile…
+            </p>
+
+        </div>
+
+    </div>
+
+    <!-- ========================= -->
+    <!-- TRAVELER TRIPS -->
+    <!-- ========================= -->
+
+    <div id="profile-trips-section" class="profile-trips-section" hidden>
+
+        <div class="profile-trips-header">
+
+            <div>
+                <h3>Posts</h3>
+            </div>
+
+        </div>
+
+        <div id="profile-trips-container" class="profile-trips-grid">
+        </div>
+
+    </div>
+
+</section>

@@ -1,4 +1,10 @@
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+LOCAL_ORIGINS = {"http://127.0.0.1:5500", "http://localhost:5500"}
+LIVE_ORIGINS = {"https://emberlylife.net", "https://www.emberlylife.net"}
+LOCAL_APIS = {"http://127.0.0.1:8000", "http://localhost:8000"}
 
 
 class Settings(BaseSettings):
@@ -19,8 +25,40 @@ class Settings(BaseSettings):
     frontend_url: str = "http://127.0.0.1:5500"
     api_url: str = "http://127.0.0.1:8000"
 
+    allow_local_media: bool = False
+    require_live_settings: bool = False
+
+    @model_validator(mode="after")
+    def validate_live_settings(self):
+        if self.require_live_settings and (
+            self.browser_origins != LIVE_ORIGINS
+            or self.allow_local_media
+            or self.resend_api_key.strip() in {"", "disabled"}
+            or not self.secret_key.strip()
+            or self.access_token_expire_minutes <= 0
+        ):
+            raise ValueError("Invalid production configuration. Check URLs, media, JWT and mail settings.")
+        return self
+
+    @property
+    def browser_origins(self) -> set[str]:
+        if self.api_url in LOCAL_APIS and self.frontend_url in LOCAL_ORIGINS:
+            return LOCAL_ORIGINS
+        if self.api_url == "https://api.emberlylife.net" and self.frontend_url in LIVE_ORIGINS:
+            return LIVE_ORIGINS
+        return set()
+
+    @property
+    def local_media_enabled(self) -> bool:
+        return (
+            self.allow_local_media
+            and self.browser_origins == LOCAL_ORIGINS
+            and self.database_hostname in {"127.0.0.1", "localhost", "postgres"}
+        )
+
     model_config = SettingsConfigDict(
         env_file=".env",
+        hide_input_in_errors=True,
         extra="ignore"
     )
 

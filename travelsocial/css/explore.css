@@ -1,0 +1,119 @@
+#explore-view {
+    max-width: 1024px;
+    --explore-panel: #fff;
+    --explore-line: #dedede;
+}
+.dark-mode #explore-view {
+    --explore-panel: #181818;
+    --explore-line: #383838;
+}
+
+.explore-search-card {
+    padding: 14px;
+    background: var(--explore-panel);
+    border: 1px solid var(--explore-line);
+    border-radius: 14px;
+}
+#explore-form, .explore-filters, #user-search-form {
+    display: flex;
+    gap: 10px;
+}
+.explore-main-search {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+}
+.explore-search-icon {
+    position: absolute;
+    top: 50%;
+    left: 14px;
+    transform: translateY(-50%);
+    display: flex;
+    color: #858585;
+    pointer-events: none;
+}
+#explore-search, #explore-sort, #user-search-input {
+    margin: 0;
+    height: 44px;
+    min-width: 0;
+}
+#explore-search { padding-left: 42px; }
+#explore-sort { width: auto; }
+#explore-form button, #user-search-form button {
+    background: var(--ink);
+    color: var(--explore-panel);
+    min-height: 44px;
+}
+#explore-form button:hover, #user-search-form button:hover { opacity: .85; }
+.explore-section h3 { margin: 24px 0 12px; font-size: 18px; }
+#explore-results {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+.explore-section:has(#explore-results:empty) { display: none; }
+#user-search-form { max-width: 660px; }
+#user-search-input { flex: 1; }
+.user-search-result {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+@media (max-width: 960px) {
+    #explore-results { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #explore-form { flex-direction: column; }
+    #explore-sort { flex: 1; }
+}
+@media (max-width: 600px) {
+    #explore-results { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* =========================================
+   EXPLORE - VIEW PROFILE BUTTON
+========================================= */
+
+#explore-view .view-profile-button {
+    padding: 10px 16px;
+    border: 1px solid #d8d8d8;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #111111;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+        background 0.2s ease,
+        border-color 0.2s ease,
+        transform 0.1s ease;
+}
+
+#explore-view .view-profile-button:hover {
+    background: #f1f1f1;
+    border-color: #c8c8c8;
+}
+
+#explore-view .view-profile-button:active {
+    transform: scale(0.97);
+}
+
+
+/* DARK MODE */
+
+body.dark-mode #explore-view .view-profile-button {
+    background: #2a2a2a;
+    color: #f5f5f5;
+    border-color: #444444;
+}
+
+body.dark-mode #explore-view .view-profile-button:hover {
+    background: #383838;
+    border-color: #555555;
+}
+
+.explore-photo {
+    max-width: 400px;
+    width: 100%;
+    height: auto;
+}

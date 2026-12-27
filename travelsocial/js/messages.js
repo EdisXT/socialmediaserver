@@ -1,706 +1,251 @@
-// ========================================
-// MESSAGING
-// ========================================
+import { post, request, session } from "./api.js?v=07-auth";
+import { activate, avatar, button, byId, el, reader } from "./utils/dom.js?v=07-auth";
+import { connectMessages } from "./realtime.js?v=07-auth";
 
-const conversationsContainer =
-    document.getElementById(
-        "conversations-container"
-    );
+const time = value => new Date(value).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
-const conversationTitle =
-    document.getElementById(
-        "conversation-title"
-    );
+export function initMessages(navigate, refreshCount) {
+    const list = byId("conversations-container");
+    const chat = byId("messages-container");
+    const layout = document.querySelector(".messages-layout");
+    const search = byId("conversation-search-input");
+    const input = byId("message-input");
+    const form = byId("message-form");
+    const send = form.querySelector("button");
+    const status = el("div", "action-status");
+    status.role = "status";
+    const syncStatus = el("div", "action-status");
+    syncStatus.role = "status";
+    form.before(syncStatus, status);
+    const listReads = reader(list);
+    const history = reader(chat);
+    const link = byId("conversation-profile-link");
+    const drafts = new Map();
+    let peer, active, conversations = [];
 
-const messagesContainer =
-    document.getElementById(
-        "messages-container"
-    );
-
-const messageForm =
-    document.getElementById(
-        "message-form"
-    );
-
-const messageInput =
-    document.getElementById(
-        "message-input"
-    );
-
-const conversationProfileLink =
-    document.getElementById(
-        "conversation-profile-link"
-    );
-
-
-// Stores the ID of the person
-// whose conversation is currently open
-let activeConversationUserId = null;
-let activeConversationUsername = null;
-let activeConversationProfilePicture = null;
-
-
-// ========================================
-// LOAD CONVERSATIONS
-// ========================================
-
-function loadConversations() {
-
-    if (!token) {
-        return;
+    function renderList() {
+        const query = search.value.trim().toLowerCase();
+        const rows = conversations.filter(row => (row.user.username || "User").toLowerCase().includes(query));
+        list.replaceChildren(...rows.map(row => {
+            const user = row.user;
+            const control = button("conversation open-conversation-button", "", () => select(user));
+            control.dataset.userId = user.id;
+            control.append(el("div", "conversation-avatar", avatar(user)),
+                el("div", "conversation-info", el("div", "conversation-top-row",
+                    el("strong", "", user.username || "User"), el("span", "conversation-time", time(row.last_message_at))),
+                el("div", "conversation-bottom-row", el("span", "conversation-preview", row.last_message),
+                    row.unread_count ? el("span", "conversation-unread", row.unread_count) : null)));
+            return control;
+        }));
+        if (!rows.length) list.textContent = query ? "No matching conversations." : "No conversations yet.";
     }
-
-
-    fetch(
-        `${API_URL}/messages/conversations`,
-        {
-
-            method: "GET",
-
-            headers: {
-
-                "Authorization":
-                    `Bearer ${token}`
-
-            }
-
-        }
-    )
-
-        .then(function (response) {
-
-            return response.json();
-
-        })
-
-        .then(function (conversations) {
-
-
-            conversationsContainer.innerHTML =
-                "";
-
-
-            if (conversations.length === 0) {
-
-                conversationsContainer.innerHTML =
-                    "<p>No conversations yet.</p>";
-
-                return;
-
-            }
-
-
-            conversations.forEach(
-                function (conversation) {
-
-                    const username =
-                        conversation.user.username || "User";
-
-                    const initial =
-                        username.charAt(0).toUpperCase();
-
-                    const lastMessageTime =
-                        new Date(
-                            conversation.last_message_at
-                        ).toLocaleTimeString([], {
-                            hour: "numeric",
-                            minute: "2-digit"
-                        });
-
-
-                    conversationsContainer.innerHTML += `
-
-            <button
-                class="conversation open-conversation-button"
-                data-user-id="${conversation.user.id}"
-                data-username="${username}"
-                data-profile-picture="${conversation.user.profile_picture || ""}"
-                type="button">
-
-                <div class="conversation-avatar">
-
-    ${conversation.user.profile_picture
-                            ? `
-                <img
-                    src="${conversation.user.profile_picture}"
-                    alt="${username}">
-            `
-                            : initial
-                        }
-
-</div>
-
-
-                <div class="conversation-info">
-
-                    <div class="conversation-top-row">
-
-                        <strong>
-                            ${username}
-                        </strong>
-
-                        <span class="conversation-time">
-                            ${lastMessageTime}
-                        </span>
-
-                    </div>
-
-
-                    <div class="conversation-bottom-row">
-
-                        <span class="conversation-preview">
-                            ${conversation.last_message}
-                        </span>
-
-                        ${conversation.unread_count > 0
-                            ? `
-                                    <span class="conversation-unread">
-                                        ${conversation.unread_count}
-                                    </span>
-                                `
-                            : ""
-                        }
-
-                    </div>
-
-                </div>
-
-            </button>
-
-        `;
-
-                }
-            );
-
+    search.oninput = renderList;
+    function refreshList() {
+        listReads.load(signal => request("/messages/conversations", { signal }), data => {
+            conversations = data;
+            renderList();
         });
+    }
+    const uncertain = new Set();
+    const rows = new Map();
+    let messages = [], divider, sending = false, acknowledging = false;
+    let batch, historyPeer;
+    const visible = () => active && !document.hidden && peer &&
+        (innerWidth > 768 || layout.classList.contains("mobile-conversation-open"));
 
-}
-
-
-
-
-// ========================================
-// OPEN CONVERSATION
-// ========================================
-
-function openConversation(
-    userId,
-    username,
-    profilePicture = null
-) {
-
-    conversationProfileLink.dataset.userId =
-        userId;
-
-    activeConversationUserId =
-        Number(userId);
-
-    activeConversationUsername =
-        username;
-
-    activeConversationProfilePicture =
-        profilePicture || null;
-
-
-    conversationTitle.textContent =
-        username;
-
-
-    // Update conversation header avatar
-    const conversationHeaderAvatar =
-        document.getElementById(
-            "conversation-header-avatar"
-        );
-
-    if (activeConversationProfilePicture) {
-
-        conversationHeaderAvatar.innerHTML = `
-            <img
-                src="${activeConversationProfilePicture}"
-                alt="${username}">
-        `;
-
-    } else {
-
-        conversationHeaderAvatar.textContent =
-            username.charAt(0).toUpperCase();
-
+    function controls() {
+        input.disabled = !peer;
+        send.disabled = !peer || sending || uncertain.has(peer.id);
     }
 
-
-    // Update status
-    const conversationStatus =
-        document.getElementById(
-            "conversation-status"
-        );
-
-    conversationStatus.textContent =
-        "View traveler profile";
-
-
-    // Load messages with this user
-    loadConversation(
-        activeConversationUserId
-    );
-
-
-    // Open conversation panel on mobile
-    openMobileConversation();
-}
-
-
-// ========================================
-// CONVERSATION LIST CLICK
-// ========================================
-
-document.addEventListener(
-    "click",
-    function (event) {
-
-        const conversationButton =
-            event.target.closest(
-                ".open-conversation-button"
-            );
-
-        if (!conversationButton) {
+    // Read through the last displayed incoming bubble, never the server's
+    // current tail. A later arrival or an off-screen message stays unread.
+    async function acknowledge() {
+        if (acknowledging || !visible()) return;
+        const rect = chat.getBoundingClientRect();
+        if (!rect.height || rect.bottom <= 0 || rect.top >= innerHeight) return;
+        const bottom = Math.min(rect.bottom, innerHeight);
+        const boundary = messages.findLastIndex(message => message.sender_id === peer.id &&
+            !message.is_read && rows.get(message.id).getBoundingClientRect().bottom <= bottom + 1);
+        if (boundary < 0) return;
+        const snapshot = messages;
+        acknowledging = true;
+        try {
+            await post("/messages/" + peer.id + "/read", { through_message_id: snapshot[boundary].id });
+            for (let i = 0; i <= boundary; i++) snapshot[i].is_read = true;
+            if (active) refreshList();
+        } catch {
+            if (messages === snapshot) syncStatus.replaceChildren("Couldn’t update read status. ",
+                button("", "Retry", refreshHistory));
             return;
+        } finally {
+            acknowledging = false;
         }
-
-
-        const userId =
-            conversationButton.dataset.userId;
-
-        const username =
-            conversationButton.dataset.username;
-
-        const profilePicture =
-            conversationButton.dataset.profilePicture;
-
-
-        openConversation(
-            Number(userId),
-            username,
-            profilePicture
-        );
-
+        requestAnimationFrame(acknowledge);
     }
-);
+    chat.addEventListener("scroll", acknowledge);
+    window.addEventListener("scroll", acknowledge);
+    window.addEventListener("resize", acknowledge);
 
-
-// ========================================
-// LOAD MESSAGE HISTORY
-// ========================================
-
-function loadConversation(userId) {
-
-    fetch(
-        `${API_URL}/messages/${userId}`,
-        {
-            method: "GET",
-
-            headers: {
-                "Authorization":
-                    `Bearer ${token}`
+    function renderHistory(data) {
+        syncStatus.textContent = "";
+        const initial = !rows.size;
+        const pinned = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 60;
+        if (initial) chat.replaceChildren();
+        messages = data.messages;
+        let previous;
+        for (const message of messages) {
+            let row = rows.get(message.id);
+            if (!row) {
+                const incoming = message.sender_id === peer.id;
+                row = el("div", incoming ? "message-row received" : "message-row sent",
+                    incoming ? el("div", "message-avatar", avatar(peer)) : null,
+                    el("div", "message-bubble", el("span", "message-text", message.content),
+                        el("small", "message-time", time(message.created_at))));
+                row.dataset.messageId = message.id;
+                rows.set(message.id, row);
+                if (previous) previous.after(row);
+                else chat.prepend(row);
             }
+            if (!divider && message.id === data.first_unread_message_id) {
+                divider = el("div", "new-messages-divider", el("span", "", "New Messages"));
+                row.before(divider);
+            }
+            previous = row;
         }
-    )
+        if (initial && divider) chat.scrollTop += divider.getBoundingClientRect().top - chat.getBoundingClientRect().top;
+        else if (initial || pinned) chat.scrollTop = chat.scrollHeight;
+        if (!messages.length) chat.textContent = "No messages yet.";
+        if (uncertain.delete(peer.id)) {
+            status.textContent = "Delivery uncertain. Check this conversation before sending again.";
+            controls();
+        }
+        requestAnimationFrame(acknowledge);
+    }
 
-        .then(function (response) {
-            return response.json();
-        })
-
-        .then(function (conversationHistory) {
-
-            const messages =
-                conversationHistory.messages;
-
-            const firstUnreadMessageId =
-                conversationHistory.first_unread_message_id;
-
-            messagesContainer.innerHTML = "";
-
-            if (messages.length === 0) {
-
-                messagesContainer.innerHTML =
-                    "<p>No messages yet.</p>";
-
-                return;
-            }
-
-            messages.forEach(
-                function (message) {
-
-                    const isSent =
-                        message.sender_id !==
-                        activeConversationUserId;
-
-                    const messageClass =
-                        isSent ? "sent" : "received";
-
-
-                    // Add the New Messages divider
-                    // directly before the first unread message
-                    if (
-                        firstUnreadMessageId &&
-                        message.id === firstUnreadMessageId
-                    ) {
-
-                        messagesContainer.innerHTML += `
-                            <div class="new-messages-divider">
-                                <span>New Messages</span>
-                            </div>
-                        `;
-                    }
-
-
-                    messagesContainer.innerHTML += `
-
-                        <div class="message-row ${messageClass}">
-
-                            ${!isSent
-                                ? `
-                                    <div class="message-avatar">
-
-                                        ${activeConversationProfilePicture
-                                            ? `
-                                                <img
-                                                    src="${activeConversationProfilePicture}"
-                                                    alt="${activeConversationUsername || "User"}">
-                                            `
-                                            : (
-                                                activeConversationUsername
-                                                    ? activeConversationUsername.charAt(0).toUpperCase()
-                                                    : "U"
-                                            )
-                                        }
-
-                                    </div>
-                                `
-                                : ""
-                            }
-
-                            <div class="message-bubble">
-
-                                <span class="message-text">
-                                    ${message.content}
-                                </span>
-
-                                <small class="message-time">
-                                    ${new Date(
-                                        message.created_at
-                                    ).toLocaleTimeString([], {
-                                        hour: "numeric",
-                                        minute: "2-digit"
-                                    })}
-                                </small>
-
-                            </div>
-
-                        </div>
-                    `;
-                }
-            );
-
-
-            // If there are unread messages,
-            // start the conversation at the divider.
-            // Otherwise open at the newest message.
-            const newMessagesDivider =
-                messagesContainer.querySelector(
-                    ".new-messages-divider"
-                );
-
-            if (newMessagesDivider) {
-
-                newMessagesDivider.scrollIntoView({
-                    block: "start"
-                });
-
-            } else {
-
-                messagesContainer.scrollTop =
-                    messagesContainer.scrollHeight;
-            }
-
-
-            // Opening the conversation marks
-            // incoming messages as read.
-            loadConversations();
-
+    function refreshHistory() {
+        if (!visible()) return;
+        const user = peer;
+        return history.load(signal => request("/messages/" + user.id + "?mark_read=false", { signal }), data => {
+            if (visible() && peer === user) renderHistory(data);
+        }, () => {
+            if (!rows.size) chat.textContent = "";
+            syncStatus.replaceChildren("Couldn’t refresh messages. ", button("", "Retry", refreshHistory));
         });
+    }
 
-}
+    // Coalesce bursts and the sender's REST confirmation with the socket echo.
+    // A read event or a different peer must not replace the open conversation.
+    function schedule(historyNeeded) {
+        if (historyNeeded) historyPeer = peer;
+        batch ??= setTimeout(() => {
+            batch = null;
+            if (!document.hidden && session.token) {
+                refreshList();
+                refreshCount();
+                if (historyPeer && historyPeer === peer) refreshHistory();
+            }
+            historyPeer = null;
+        }, 60);
+    }
+    const recent = new Set();
+    function invalidate(event) {
+        const key = event.type + ":" + (event.message_id ?? event.through_message_id);
+        if (recent.has(key)) return;
+        recent.add(key);
+        if (recent.size > 256) recent.delete(recent.values().next().value);
+        const matches = visible() && event.type === "message.created" &&
+            [event.sender_id, event.receiver_id].includes(peer.id);
+        schedule(matches);
+    }
+    connectMessages(byId("live-status"), full => {
+        if (!document.hidden && (full || active)) schedule(Boolean(visible()));
+    }, invalidate);
 
-
-// ========================================
-// SEND MESSAGE
-// ========================================
-
-messageForm.addEventListener(
-    "submit",
-    function (event) {
-
+    function select(user) {
+        if (peer) drafts.set(peer.id, input.value);
+        history.cancel();
+        syncStatus.textContent = "";
+        peer = user;
+        messages = [];
+        rows.clear();
+        divider = null;
+        input.value = drafts.get(user.id) || "";
+        controls();
+        status.textContent = "";
+        byId("conversation-title").textContent = user.username || "User";
+        byId("conversation-header-avatar").replaceChildren(avatar(user));
+        byId("conversation-status").textContent = "View profile";
+        layout.classList.toggle("mobile-conversation-open", innerWidth <= 768);
+        chat.textContent = "Loading messages…";
+        refreshHistory();
+    }
+    controls();
+    activate(link, () => { if (peer) navigate("profile", peer.id); });
+    input.onkeydown = event => {
+        if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+            event.preventDefault();
+            form.requestSubmit();
+        }
+    };
+    form.onsubmit = async event => {
         event.preventDefault();
-
-
-        if (!activeConversationUserId) {
-
-            console.log(
-                "Open a conversation first"
-            );
-
+        if (!visible() || send.disabled) return;
+        const user = peer;
+        const content = input.value.trim();
+        if (!content || [...content].length > 2000) {
+            status.textContent = "Enter a message of 1 to 2,000 characters.";
             return;
-
         }
-
-
-        const content =
-            messageInput.value.trim();
-
-
-        if (!content) {
-
-            return;
-
-        }
-
-
-        fetch(
-            `${API_URL}/messages/`,
-            {
-
-                method: "POST",
-
-                headers: {
-
-                    "Authorization":
-                        `Bearer ${token}`,
-
-                    "Content-Type":
-                        "application/json"
-
-                },
-
-                body:
-                    JSON.stringify({
-
-                        receiver_id:
-                            activeConversationUserId,
-
-                        content:
-                            content
-
-                    })
-
-            }
-        )
-
-            .then(function (response) {
-
-                return response
-                    .json()
-                    .then(function (data) {
-
-                        return {
-
-                            ok:
-                                response.ok,
-
-                            data:
-                                data
-
-                        };
-
-                    });
-
-            })
-
-            .then(function (result) {
-
-                console.log(
-                    "Message:",
-                    result.data
-                );
-
-
-                if (!result.ok) {
-
-                    console.log(
-                        "Could not send message"
-                    );
-
-                    return;
-
-                }
-
-
-                messageInput.value =
-                    "";
-
-
-                loadConversation(
-                    activeConversationUserId
-                );
-
+        sending = true;
+        controls();
+        status.textContent = "";
+        try {
+            const saved = await request("/messages/", {
+                method: "POST", body: { receiver_id: user.id, content },
+                expectedStatus: 201, signal: AbortSignal.timeout(15000)
             });
-
-    }
-);
-
-// ========================================
-// MESSAGE USER FROM PROFILE
-// ========================================
-
-document.addEventListener(
-    "click",
-    function (event) {
-
-        if (
-            !event.target.classList.contains(
-                "message-user-button"
-            )
-        ) {
-            return;
+            if (!Number.isInteger(saved?.id)) throw new Error("Missing confirmation");
+            if (drafts.get(user.id)?.trim() === content) drafts.delete(user.id);
+            if (peer?.id === user.id && input.value.trim() === content) input.value = "";
+            schedule(peer?.id === user.id);
+        } catch (error) {
+            if (!error.status || error.status >= 500) {
+                uncertain.add(user.id);
+                if (peer?.id === user.id) {
+                    status.textContent = "Delivery uncertain. Checking messages…";
+                    refreshHistory();
+                }
+            } else if (peer?.id === user.id) status.textContent = error.message;
+        } finally {
+            sending = false;
+            controls();
         }
-
-
-        const userId =
-            event.target.dataset.userId;
-
-        const username =
-            event.target.dataset.username;
-
-
-        activeConversationUserId =
-            Number(userId);
-
-
-        conversationTitle.textContent =
-            `Conversation with ${username}`;
-
-
-        loadConversation(
-            activeConversationUserId
-        );
-
-
-        console.log(
-            "Opened conversation with:",
-            username
-        );
-
-    }
-);
-
-// ========================================
-// OPEN PROFILE FROM CHAT HEADER
-// ========================================
-
-conversationProfileLink.addEventListener(
-    "click",
-    function () {
-
-        const userId =
-            conversationProfileLink.dataset.userId;
-
-        if (!userId) {
-            return;
+    };
+    byId("mobile-messages-back-button").onclick = () => {
+        history.cancel();
+        layout.classList.remove("mobile-conversation-open");
+        refreshList();
+        search.focus();
+    };
+    window.matchMedia("(max-width: 768px)").addEventListener("change", event => {
+        if (!event.matches) {
+            layout.classList.remove("mobile-conversation-open");
+            if (visible()) refreshHistory();
         }
-
-        loadProfile(userId);
-
-        showView("profile");
-
-    }
-);
-
-// ========================================
-// MOBILE MESSAGES NAVIGATION
-// ========================================
-
-function openMobileConversation() {
-    if (window.innerWidth > 768) {
-        return;
-    }
-
-    const messagesLayout =
-        document.querySelector(".messages-layout");
-
-    if (messagesLayout) {
-        messagesLayout.classList.add(
-            "mobile-conversation-open"
-        );
-    }
+    });
+    return {
+        enter(user) {
+            active = true;
+            refreshList();
+            if (user) select(user);
+            else refreshHistory();
+        },
+        leave() {
+            active = false;
+            layout.classList.remove("mobile-conversation-open");
+            history.cancel();
+            listReads.cancel();
+        }
+    };
 }
-
-
-function closeMobileConversation() {
-    const messagesLayout =
-        document.querySelector(".messages-layout");
-
-    if (messagesLayout) {
-        messagesLayout.classList.remove(
-            "mobile-conversation-open"
-        );
-    }
-}
-
-
-// When a conversation is selected,
-// switch from the conversation list to the chat.
-
-document.addEventListener(
-    "click",
-    function (event) {
-
-        const conversationButton =
-            event.target.closest(
-                ".open-conversation-button"
-            );
-
-        if (!conversationButton) {
-            return;
-        }
-
-        openMobileConversation();
-    }
-);
-
-
-// Mobile back button
-
-document.addEventListener(
-    "click",
-    function (event) {
-
-        if (
-            !event.target.closest(
-                "#mobile-messages-back-button"
-            )
-        ) {
-            return;
-        }
-
-        closeMobileConversation();
-    }
-);
-
-
-// Reset mobile message state when returning
-// to desktop.
-
-window.addEventListener(
-    "resize",
-    function () {
-
-        if (window.innerWidth > 768) {
-            closeMobileConversation();
-        }
-    }
-);
-
-// ========================================
-// INITIAL LOAD
-// ========================================
-
-loadConversations();

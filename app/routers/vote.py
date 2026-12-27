@@ -1,5 +1,6 @@
 from fastapi import FastAPI, Response, status, HTTPException, Depends, APIRouter
 from sqlalchemy.orm import Session
+from ..post_access import require_post
 from .. import schemas, models, database, oauth2
 
 router = APIRouter(
@@ -10,9 +11,7 @@ router = APIRouter(
 @router.post('/', status_code=status.HTTP_201_CREATED)
 def like(like: schemas.Like, db: Session = Depends(database.get_db),
           current_user: int = Depends(oauth2.get_current_user)):
-    post = db.query(models.Post).filter(models.Post.id==like.post_id).first()
-    if not post:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Post with id: {like.post_id} does not exist")
+    post = require_post(db, like.post_id, current_user.id, write=True)
     vote_query =db.query(models.Vote).filter(models.Vote.post_id == like.post_id, models.Vote.user_id ==current_user.id)
     found_vote = vote_query.first()
     if (like.dir == 1):

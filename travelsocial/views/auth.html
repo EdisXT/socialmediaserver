@@ -1,0 +1,55 @@
+<section id="auth-view" class="app-view" data-view-name="auth">
+    <div class="auth-page">
+        <div class="auth-visual" aria-hidden="true"></div>
+        <div class="auth-panel">
+            <div class="auth-container">
+                <div id="login-card">
+                    <header class="auth-card-header">
+                        <h1>Welcome back</h1>
+                        <p>Sign in to your account.</p>
+                    </header>
+                    <form id="login-form">
+                        <label for="email">Email</label>
+                        <input id="email" type="email" autocomplete="username" placeholder="you@example.com" required>
+
+                        <label for="password">Password</label>
+                        <input id="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+
+                        <a class="auth-link" href="/reset-password/">Forgot password?</a>
+                        <button class="auth-primary-button" type="submit">Sign in</button>
+                        <p id="login-message" role="status"></p>
+                        <button id="resend-verification-button" type="button" hidden>Resend verification email</button>
+                    </form>
+                    <div class="auth-switch">
+                        <span>Don't have an account?</span>
+                        <button id="show-register-button" type="button">Create account</button>
+                    </div>
+                </div>
+
+                <div id="register-card" class="auth-card-hidden">
+                    <header class="auth-card-header">
+                        <h1>Create account</h1>
+                        <p>We’ll send a verification link to your email.</p>
+                    </header>
+                    <form id="register-form">
+                        <label for="register-email">Email</label>
+                        <input id="register-email" type="email" autocomplete="email" placeholder="you@example.com" required>
+
+                        <label for="register-username">Username</label>
+                        <input id="register-username" type="text" autocomplete="username" placeholder="Choose a username" required>
+
+                        <label for="register-password">Password</label>
+                        <input id="register-password" type="password" autocomplete="new-password" placeholder="Create a password" required>
+
+                        <button class="auth-primary-button" type="submit">Create account</button>
+                    </form>
+                    <p id="register-message" role="status"></p>
+                    <div class="auth-switch">
+                        <span>Already have an account?</span>
+                        <button id="show-login-button" type="button">Sign in</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
