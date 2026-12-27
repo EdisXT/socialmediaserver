@@ -1,5 +1,6 @@
 """Operator commands for the existing Ubuntu / systemd installation. Run via python3 -I -B."""
 import getpass
+import hashlib
 import stat
 import pwd
 import shutil
@@ -11,6 +12,7 @@ import secrets
 import subprocess as sp
 import sys
 import tempfile
+import time
 
 BASE = Path('/root/vortex-release')
 PG = ['runuser', '-u', 'postgres', '--', 'env', '-i', 'PATH=/usr/bin:/bin']
@@ -60,6 +62,45 @@ def sql(db, query):
 def counts():
     return ' UNION ALL '.join(
         f"SELECT '{t}',count(*) FROM public.{t}" for t in sorted(TABLES)) + ' ORDER BY 1;'
+
+
+def data_signature(client):
+    # Match the restored data against one consistent live snapshot, including
+    # edits that do not change counts. Keep row values inside PostgreSQL.
+    query = """BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;
+    SET LOCAL TIME ZONE 'UTC';
+    SET LOCAL DateStyle = 'ISO, YMD';
+    SET LOCAL statement_timeout = '30s';
+    """
+    for table in sorted(TABLES):
+        query += f"""SELECT '{table}', encode(sha256(convert_to(to_jsonb(r)::text,'UTF8')),'hex') COLLATE "C" AS digest
+                     FROM public.{table} r ORDER BY 2;\n"""
+    result = call(client, input=(query + 'ROLLBACK;\n').encode())
+    return hashlib.sha256(result.encode()).hexdigest()
+
+
+def inspect_backup(db, name):
+    check(re.fullmatch(r'backup-[A-Za-z0-9_-]+', name), 'invalid backup identifier')
+    folder = BASE / name
+    for p in (BASE, folder):
+        check(p.is_dir() and not p.is_symlink() and p.stat().st_uid == 0
+              and not p.stat().st_mode & 0o077, 'missing or insecure backup directory')
+    files = ('app.dump', 'counts.txt', 'counts.sql', 'roles.sql')
+    check({p.name for p in folder.iterdir()} == set(files) | {'SHA256SUMS'}, 'unexpected backup directory contents')
+    for key in (*files, 'SHA256SUMS'):
+        p = folder / key
+        check(p.is_file() and not p.is_symlink() and p.stat().st_uid == 0
+              and not p.stat().st_mode & 0o077 and p.stat().st_nlink == 1, 'missing or insecure backup file')
+    expected = (folder / 'SHA256SUMS').read_bytes()
+    actual = sp.check_output(['sha256sum', *files], cwd=folder, stderr=sp.DEVNULL)
+    check(actual == expected, 'backup checksum mismatch')
+    toc = call(['pg_restore', '--list', str(folder / 'app.dump')], env={'PATH':'/usr/bin:/bin', 'LC_ALL':'C'})
+    check(re.search(r'(?m)^;\s+dbname: '+re.escape(db)+r'\s*$', toc), 'wrong backup database')
+    check(sql(db, 'SELECT version_num FROM public.alembic_version;') == HEAD, 'schema mismatch')
+    age = int(time.time() - (folder / 'app.dump').stat().st_mtime)
+    check(age >= 0, 'backup timestamp in future')
+    # Private protocol consumed only by recover.sh. Do not print hashes in the terminal.
+    print('PROOF', hashlib.sha256(expected).hexdigest(), data_signature(psql(db)), age // 3600)
 
 
 def backup(db):
@@ -271,14 +312,18 @@ if __name__=='__main__':
     warnings.simplefilter('error', getpass.GetPassWarning)
     check(os.geteuid()==0, 'use a trusted root connection')
     try:
-        action, = sys.argv[1:]
-        if action != 'inventory':
+        action = sys.argv[1]
+        check(len(sys.argv) == (4 if action == 'inspect-backup' else 2), 'unexpected arguments')
+        if action not in ('inventory', 'inspect-backup'):
             check(sys.stdin.isatty() and BASE.is_dir() and not BASE.is_symlink()
                   and BASE.stat().st_uid == 0 and BASE.stat().st_mode & 0o077 == 0,
                   'use a private root terminal and protected kit directory')
         env, db = api()
         if action == 'inventory':
             inventory(env, db)
+        elif action == 'inspect-backup':
+            check(not sys.stdout.isatty() and sys.argv[3] == 'pipe', 'use the recovery helper')
+            inspect_backup(db, sys.argv[2])
         elif action == 'contain':
             contain(db)
         elif action == 'backup':

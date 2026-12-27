@@ -8,8 +8,8 @@ import yaml
 def test_only_local_checks_are_configured():
     workflows = Path(__file__).resolve().parents[1] / ".github" / "workflows"
     files = [p for p in workflows.iterdir() if p.suffix in (".yml", ".yaml")]
-    assert files == [workflows / "build-deploy.yml"]
-    source = files[0].read_text()
+    assert {p.name for p in files} == {"vortex-checks.yml", "build-deploy.yml"}
+    source = (workflows / "vortex-checks.yml").read_text()
     # BaseLoader keeps the GitHub Actions 'on' key as text.
     workflow = yaml.load(source, Loader=yaml.BaseLoader)
     if "${{" in source or set(workflow) != {"name", "on", "permissions", "jobs"}:
@@ -54,3 +54,36 @@ def test_only_local_checks_are_configured():
         for environment in ("dev", "prod")
     ]:
         raise AssertionError("Compose must only validate configuration")
+
+
+def test_deploy_is_separate_from_ci():
+    source = (Path(__file__).resolve().parents[1] / ".github/workflows/build-deploy.yml").read_text()
+    workflow = yaml.load(source, Loader=yaml.BaseLoader)
+    assert set(workflow) == {"name", "on", "permissions", "jobs"}
+    assert workflow["on"] == {
+        "workflow_run": {"workflows": ["Vortex checks"], "types": ["completed"], "branches": ["main"]},
+        "workflow_dispatch": "",
+    }
+    assert workflow["permissions"] == {"contents": "read", "actions": "read"}
+    assert list(workflow["jobs"]) == ["deploy"]
+    job = workflow["jobs"]["deploy"]
+    assert set(job) == {"runs-on", "environment", "if", "timeout-minutes", "steps", "concurrency"}
+    assert job["runs-on"] == "ubuntu-latest" and job["environment"] == "testing"
+    assert job["concurrency"] == {"group": "vortex-production", "cancel-in-progress": "false"}
+    assert " ".join(job["if"].split()) == (
+        "github.repository == 'EdisXT/socialmediaserver' && github.ref == 'refs/heads/main' && "
+        "(github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && "
+        "github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' && "
+        "github.event.workflow_run.head_repository.full_name == github.repository && "
+        "github.event.workflow_run.head_sha == github.sha && github.event.workflow_run.conclusion == 'success'))"
+    )
+    checkout, verify, deploy = job["steps"]
+    assert checkout == {
+        "uses": "actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955",
+        "with": {"ref": "${{ github.sha }}", "persist-credentials": "false"},
+    }
+    assert set(verify) == set(deploy) == {"name", "run", "env"}
+    assert verify["run"] == "python3 -I -B .github/deploy/check_run.py"
+    assert verify["env"] == {"GH_TOKEN": "${{ github.token }}"}
+    assert deploy["run"] == "bash .github/deploy/send.sh"
+    assert deploy["env"] == {k: "${{ secrets." + k + " }}" for k in ("PROD_HOST", "PROD_USERNAME", "PROD_PASSWORD")}

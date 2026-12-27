@@ -2,9 +2,11 @@
 
 **Spec 05 implementation accepted · Production release blocked.** Start with the [owner walkthrough](docs/release-walkthrough.md). See the [release checklist, test evidence and rollback procedure](docs/release-readiness.md). **Historical credentials require owner review before release.** See the [audit and step-by-step owner procedures](docs/owner-verification.md).
 
-Vortex is a full-stack travel social media application where users can share trips, discover destinations, interact with other travelers, and build a personalized travel feed.
+Vortex is a full-stack social media application I designed, developed, and deployed using Python, FastAPI, PostgreSQL, JavaScript, HTML, and CSS. The platform allows users to create profiles, share posts, upload images, follow other users, like and comment on content, bookmark posts, exchange messages, and receive notifications.
 
-I built Vortex to gain experience developing and deploying a complete web application rather than only building isolated frontend pages or basic CRUD endpoints. The project includes a FastAPI backend, PostgreSQL database, JavaScript frontend, authentication, social features, automated testing, CI/CD, and a deployed production environment.
+The backend features RESTful APIs, JWT authentication, OAuth2, password hashing, email verification, and database management using SQLAlchemy and Alembic. I implemented automated testing with pytest, Docker for containerized development, and GitHub Actions for CI/CD.
+
+The application is deployed on a Linux server using Nginx, Gunicorn, Uvicorn, and Cloudflare with HTTPS. This project strengthened my experience in full-stack development, database design, API security, automated testing, and production deployment.
 
 ## Live Application
 
@@ -405,7 +407,7 @@ Production Compose is an alternative to systemd. It requires an owner-approved `
 
 ## CI/CD
 
-The proposed [workflow](.github/workflows/build-deploy.yml) runs tests on PRs targeting main and pushes to main with read-only repository permissions, a disposable PostgreSQL service and no deployment secrets. It has no SSH, reset, deleting sync or service restart step. The prior workflow can still run until the owner changes it remotely. Check all active workflows and triggers before any merge. Deployment and rollback each require separate owner authorization.
+[Vortex checks](.github/workflows/vortex-checks.yml) runs tests on pull requests and pushes to main without deployment credentials. [Build and Deploy Code](.github/workflows/build-deploy.yml) deploys the current main commit after its push checks succeed. Manual runs use the same checks. Review the [existing server requirements and activation steps](.github/deploy/README.md) before enabling deployment.
 
 ## Security
 
@@ -432,7 +434,8 @@ The `.env` file is excluded through `.gitignore`, while `.env.example` documents
 socialmediaserver/
 ├── .github/
 │   └── workflows/
-│       └── build-deploy.yml
+│       ├── build-deploy.yml
+│       └── vortex-checks.yml
 │
 ├── alembic/
 │   └── versions/

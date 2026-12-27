@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [[ $(git branch --show-current) == vortex-upgrade ]]
-[[ $(git rev-parse HEAD) == e0c7b63681b630b200f12e110be00109893cb0cb ]]
+[[ $(git rev-parse HEAD) == a4765a733e40fc845549378e6511959e70de79fd ]]
 if current=$(GIT_TERMINAL_PROMPT=0 git ls-remote --exit-code origin refs/heads/main refs/heads/vortex-upgrade 2>/dev/null); then
     for branch in main vortex-upgrade; do
         live=$(printf '%s\n' "$current" | awk -v name="refs/heads/$branch" '$2==name {print $1}')
