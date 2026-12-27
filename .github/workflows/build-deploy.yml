@@ -1,0 +1,46 @@
+name: Build and Deploy Code
+
+on:
+  workflow_run:
+    workflows: ["Vortex checks"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  deploy:
+    if: >-
+      github.repository == 'EdisXT/socialmediaserver' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event_name == 'workflow_run' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_branch == 'main' &&
+        github.event.workflow_run.head_repository.full_name == github.repository &&
+        github.event.workflow_run.head_sha == github.sha &&
+        github.event.workflow_run.conclusion == 'success'))
+    runs-on: ubuntu-latest
+    environment: testing
+    timeout-minutes: 15
+    concurrency:
+      group: vortex-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Require successful Vortex checks for the current main head
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I -B .github/deploy/check_run.py
+      - name: Update API then static files on Ubuntu
+        env:
+          PROD_HOST: ${{ secrets.PROD_HOST }}
+          PROD_USERNAME: ${{ secrets.PROD_USERNAME }}
+          PROD_PASSWORD: ${{ secrets.PROD_PASSWORD }}
+        run: bash .github/deploy/send.sh

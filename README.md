@@ -407,7 +407,7 @@ Production Compose is an alternative to systemd. It requires an owner-approved `
 
 ## CI/CD
 
-The proposed [workflow](.github/workflows/vortex-checks.yml) runs tests on PRs targeting main and pushes to main with read-only repository permissions, a disposable PostgreSQL service and no deployment secrets. It has no SSH, reset, deleting sync or service restart step. The prior workflow can still run until the owner changes it remotely. Check all active workflows and triggers before any merge. Deployment and rollback each require separate owner authorization.
+[Vortex checks](.github/workflows/vortex-checks.yml) runs tests on pull requests and pushes to main without deployment credentials. [Build and Deploy Code](.github/workflows/build-deploy.yml) deploys the current main commit after its push checks succeed. Manual runs use the same checks. Review the [existing server requirements and activation steps](.github/deploy/README.md) before enabling deployment.
 
 ## Security
 
@@ -434,6 +434,7 @@ The `.env` file is excluded through `.gitignore`, while `.env.example` documents
 socialmediaserver/
 ├── .github/
 │   └── workflows/
+│       ├── build-deploy.yml
 │       └── vortex-checks.yml
 │
 ├── alembic/
