@@ -407,7 +407,7 @@ Production Compose is an alternative to systemd. It requires an owner-approved `
 
 ## CI/CD
 
-[Vortex checks](.github/workflows/vortex-checks.yml) runs tests on pull requests and pushes to main without deployment credentials. [Deploy production](.github/workflows/deploy-production.yml) deploys the current main commit after its push checks succeed. Manual runs use the same checks. Review the [existing server requirements and activation steps](.github/deploy/README.md) before enabling deployment.
+[Vortex checks](.github/workflows/vortex-checks.yml) runs tests on pull requests and pushes to main without deployment credentials. After the owner verifies and enables the initial v2 cutover, [Deploy production](.github/workflows/deploy-production.yml) deploys the current main commit after its push checks succeed. Manual runs use the same checks. Review the [existing server requirements and activation steps](.github/deploy/README.md) before enabling deployment.
 
 ## Security
 

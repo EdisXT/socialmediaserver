@@ -71,7 +71,9 @@ def test_deploy_is_separate_from_ci():
     assert set(job) == {"runs-on", "environment", "if", "timeout-minutes", "steps", "concurrency"}
     assert job["runs-on"] == "ubuntu-latest" and job["environment"] == "testing"
     assert job["concurrency"] == {"group": "vortex-production", "cancel-in-progress": "false"}
+    # The gate covers both events at job level, before any step or environment access.
     assert " ".join(job["if"].split()) == (
+        "vars.VORTEX_V2_CUTOVER_VERIFIED == 'a4ee8b202fc9fef7d41b5f5331745d01d5f82cfa' && "
         "github.repository == 'EdisXT/socialmediaserver' && github.ref == 'refs/heads/main' && "
         "(github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && "
         "github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' && "

@@ -1,6 +1,10 @@
 # Deploying Vortex
 
-Finish the staged, owner-controlled cutover and verify the live site **before merging** this workflow. The existing installer requires an active secured backend. A staged directory alone is insufficient. Keep `build-deploy.yml` disabled. Do not rerun it.
+Merging is separate from activation. Leave the repository Actions variable `VORTEX_V2_CUTOVER_VERIFIED` unset. Both automatic and manual deployments skip the entire job until the owner confirms the initial release. Keep `build-deploy.yml` disabled.
+
+Before enabling deployment, verify the staged release's database access restrictions, retirement of affected credentials and working pgAdmin connections. Complete the release-kit switch under the shared lock, including Nginx, the restricted backend, four messaging listeners and the frontend. Require successful public HTTPS, asset, authentication, image and messaging checks.
+
+Only after those checks pass, set `VORTEX_V2_CUTOVER_VERIFIED` to the verified initial release SHA `a4ee8b202fc9fef7d41b5f5331745d01d5f82cfa` under **Settings → Secrets and variables → Actions → Variables**. This is a one-time owner confirmation. It does not select the revision to deploy. Subsequent main pushes and manual dispatches still require successful checks on the exact current main commit. Setting the variable does not replay skipped jobs.
 
 Both workflows share the `vortex-production` concurrency group and the exclusive server lock `/run/vortex-deploy.lock`. Hold that same lock for the initial cutover through public verification. Disabling the old workflow leaves queued runs in place. Once main advances, their original commit fails the current-main check before SSH.
 
