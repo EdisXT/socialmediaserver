@@ -95,8 +95,8 @@ stage)
     chmod -R u=rwX,go=rX "$web"
     [[ -s $web/reset-password/index.html && -s $web/js/bootstrap.js ]]
     [[ -s $web/images/auth-background.png && -s /var/www/travelsocial/index.html ]]
-    grep -Fq 'js/bootstrap.js?v=07-auth' "$web/index.html"
-    grep -Fq 'js/reset-password.js?v=07-auth' "$web/reset-password/index.html"
+    grep -Fq 'js/bootstrap.js?v=08-profile' "$web/index.html"
+    grep -Fq 'js/reset-password.js?v=08-profile' "$web/reset-password/index.html"
     ln -s /var/www/travelsocial "$current"
     # Split the reviewed template without replacing the actual TLS vhost.
     sed '/^server {/,$d' nginx >"$state/zones"
@@ -109,7 +109,7 @@ map \$arg_v \$vortex_root {
     04-live /var/www/travelsocial;
     05-release /var/www/travelsocial;
     05-recovery /var/www/travelsocial;
-    07-auth $web;
+    08-profile $web;
 }
 EOF
     install -m 644 "$state/zones" /etc/nginx/conf.d/vortex-zones.conf

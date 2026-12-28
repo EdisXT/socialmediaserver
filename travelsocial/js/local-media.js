@@ -1,4 +1,4 @@
-import { localMode } from "./config.js?v=07-auth";
+import { localMode } from "./config.js?v=08-profile";
 
 // These paths are Cache Storage keys only. Never request them over HTTP.
 export const localPhotoPrefix = "/__vortex_photos__/";

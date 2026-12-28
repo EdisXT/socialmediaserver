@@ -112,6 +112,7 @@ body.dark-mode #explore-view .view-profile-button:hover {
     border-color: #555555;
 }
 
+.explore-photos,
 .explore-photo {
     max-width: 400px;
     width: 100%;

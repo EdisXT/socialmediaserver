@@ -1,6 +1,6 @@
-import { request, uploadMedia } from "./api.js?v=07-auth";
-import { photos, postPhoto } from "./components/post-card.js?v=07-auth";
-import { activate, avatar, button, byId, el, imageUrl, setImage, reader, run, submit } from "./utils/dom.js?v=07-auth";
+import { request, uploadMedia } from "./api.js?v=08-profile";
+import { carousel, initCarousel, photos } from "./components/post-card.js?v=08-profile";
+import { activate, avatar, button, byId, el, imageUrl, setImage, reader, run, submit } from "./utils/dom.js?v=08-profile";
 
 export function initModal() {
     const modal = byId("profile-post-modal");
@@ -12,16 +12,8 @@ export function initModal() {
     const counter = byId("profile-post-modal-counter");
     const reads = reader(title);
     const background = document.querySelectorAll(".sidebar, .app-main");
-    let opener, urls, index;
-
-    function move(delta) {
-        prev.hidden = next.hidden = counter.hidden = urls.length < 2;
-        media.replaceChildren();
-        if (!urls.length) return;
-        index = (index + delta + urls.length) % urls.length;
-        media.append(postPhoto(urls[index], title.textContent, "modal-photo"));
-        counter.textContent = (index + 1) + " / " + urls.length;
-    }
+    let opener;
+    const { show, move } = initCarousel(media, counter, "modal-photo");
     next.onclick = () => move(1);
     prev.onclick = () => move(-1);
     close.onclick = () => {
@@ -45,15 +37,14 @@ export function initModal() {
             }
         }
     };
-    return id => {
+    return (id, initial = 0) => {
         opener = document.activeElement;
         background.forEach(node => { node.inert = true; });
         modal.hidden = false;
         document.body.style.overflow = "hidden";
         close.focus();
-        urls = [];
-        index = 0;
-        move(0);
+        prev.hidden = next.hidden = true;
+        show([]);
         title.textContent = "Loading post…";
         for (const key of ["username", "story", "tags"]) {
             byId("profile-post-modal-" + key).replaceChildren();
@@ -64,8 +55,9 @@ export function initModal() {
             byId("profile-post-modal-username").textContent = item.owner?.username || "User";
             byId("profile-post-modal-story").textContent = item.content;
             byId("profile-post-modal-tags").append(...(item.tags || []).map(tag => el("span", "", "#" + tag.name)));
-            urls = photos(item);
-            move(0);
+            const urls = photos(item);
+            prev.hidden = next.hidden = urls.length < 2;
+            show(urls, item.title, initial);
         });
     };
 }
@@ -128,6 +120,7 @@ function initEditor(refresh) {
         status.textContent = "Profile updated successfully!";
     });
     return user => {
+        byId("edit-email").value = user.email || "";
         byId("edit-username").value = user.username || "";
         byId("edit-bio").value = user.bio || "";
         byId("edit-home-country").value = user.home_country || "";
@@ -156,7 +149,7 @@ export function initProfiles(navigate, open, setFollowing) {
             mine.replaceChildren(el("div", "my-profile-display",
                 el("div", "my-profile-avatar", avatar(user, "my-profile-picture")),
                 el("div", "my-profile-info", el("h3", "", user.username || "User"),
-                    el("p", "", user.email), el("p", "", "Bio: " + (user.bio || "No bio yet")),
+                    el("p", "", "Bio: " + (user.bio || "No bio yet")),
                     el("p", "", "Home country: " + (user.home_country || "Not set")))));
             populate(user);
         } else {
@@ -177,18 +170,22 @@ export function initProfiles(navigate, open, setFollowing) {
         trips.textContent = "Loading posts…";
         tripReads.load(signal => request("/posts/?user_id=" + user.id, { signal }), data => {
             trips.replaceChildren(...data.map(({ Post: item }) => {
-                const cover = photos(item)[0];
-                const card = el("div", "profile-trip-card", el("div", "profile-trip-image",
-                    cover ? postPhoto(cover, item.title, "", true) : el("div", "profile-trip-no-image", "No image")),
+                const urls = photos(item);
+                const preview = urls.length ? carousel(item, urls, {
+                    frameClass: "profile-trip-image", thumbnail: true
+                }) : null;
+                const card = el("div", "profile-trip-card",
+                    preview?.frame ?? el("div", "profile-trip-image", el("div", "profile-trip-no-image", "No image")),
                     el("div", "profile-trip-info", el("h4", "", item.title || "Untitled post")));
                 card.dataset.postId = item.id;
-                activate(card, () => open(item.id));
+                activate(card, () => open(item.id, preview?.index));
                 return card;
             }));
             if (!data.length) trips.append(el("div", "profile-trips-empty", "No posts yet."));
         });
     }
     function leave() {
+        byId("edit-email").value = "";
         profileReads?.cancel();
         tripReads.cancel();
         active = undefined;

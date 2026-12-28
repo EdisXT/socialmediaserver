@@ -1,6 +1,6 @@
-import { post, request, session } from "./api.js?v=07-auth";
-import { activate, avatar, button, byId, el, reader } from "./utils/dom.js?v=07-auth";
-import { connectMessages } from "./realtime.js?v=07-auth";
+import { post, request, session } from "./api.js?v=08-profile";
+import { activate, avatar, button, byId, el, reader } from "./utils/dom.js?v=08-profile";
+import { connectMessages } from "./realtime.js?v=08-profile";
 
 const time = value => new Date(value).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 

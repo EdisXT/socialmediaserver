@@ -1,5 +1,5 @@
-import { request, session } from "./api.js?v=07-auth";
-import { byId, run, submit } from "./utils/dom.js?v=07-auth";
+import { request, session } from "./api.js?v=08-profile";
+import { byId, run, submit } from "./utils/dom.js?v=08-profile";
 
 const send = (path, body) => request(path, { method: "POST", anonymous: true, body });
 

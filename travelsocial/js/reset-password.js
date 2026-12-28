@@ -19,7 +19,7 @@ async function startRecovery() {
         // Keep the default light theme.
     }
     const [{ request }, { submit }] = await Promise.all([
-        import("./api.js?v=07-auth"), import("./utils/dom.js?v=07-auth")
+        import("./api.js?v=08-profile"), import("./utils/dom.js?v=08-profile")
     ]);
     const requestForm = document.querySelector("#request-reset");
     const changeForm = document.querySelector("#change-password");

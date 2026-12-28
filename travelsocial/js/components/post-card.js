@@ -1,7 +1,7 @@
-import { localMode } from "../config.js?v=07-auth";
-import { localPhotoPrefix, storeLocal } from "../local-media.js?v=07-auth";
-import { post, request } from "../api.js?v=07-auth";
-import { activate, button, el, imageUrl, picture, reader, run, submit } from "../utils/dom.js?v=07-auth";
+import { localMode } from "../config.js?v=08-profile";
+import { localPhotoPrefix, storeLocal } from "../local-media.js?v=08-profile";
+import { post, request } from "../api.js?v=08-profile";
+import { activate, button, el, imageUrl, picture, reader, run, submit } from "../utils/dom.js?v=08-profile";
 
 export function photos(item) {
     const urls = [...(item.images || []).map(image => image.image_url), ...(item.image_urls || []), item.image_url];
@@ -46,25 +46,78 @@ export function profileLink(user, navigate, className = "") {
     return link;
 }
 
-function carousel(item, urls) {
-    const frame = el("div", "carousel-image-container");
-    const counter = el("div", "carousel-counter");
-    frame.append(postPhoto(urls[0], item.title, "carousel-image"));
-    let index = 0;
+// Only consume completed one-finger horizontal gestures. Let the browser
+// handle vertical scrolling, zoom, taps and cancelled touches.
+function bindSwipe(media, move) {
+    let start;
+    media.addEventListener("touchstart", event => {
+        start = media.classList.contains("swipe-photos") && event.touches.length === 1
+            && !event.target.closest("button, input")
+            ? event.touches[0] : null;
+    }, { passive: true });
+    media.addEventListener("touchmove", event => {
+        if (!start) return;
+        const touch = event.touches[0];
+        const dy = Math.abs(touch.clientY - start.clientY);
+        if (event.touches.length !== 1 || (dy > 10 && dy > Math.abs(touch.clientX - start.clientX))) {
+            start = null;
+        }
+    }, { passive: true });
+    media.addEventListener("touchcancel", () => { start = null; });
+    media.addEventListener("touchend", event => {
+        const origin = start;
+        start = null;
+        const end = event.changedTouches[0];
+        if (!origin || event.touches.length || origin.identifier !== end.identifier) return;
+        const dx = end.clientX - origin.clientX;
+        const dy = end.clientY - origin.clientY;
+        if (Math.abs(dx) < 32 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+        // Suppress the synthetic click that would otherwise open a grid card.
+        if (event.cancelable) event.preventDefault();
+        move(dx < 0 ? 1 : -1);
+    }, { passive: false });
+}
+
+export function initCarousel(media, counter, imageClass, thumbnail = false) {
+    let urls = [], title, index = 0;
     function move(step) {
+        if (!urls.length) return;
         index = (index + step + urls.length) % urls.length;
-        frame.firstChild.replaceWith(postPhoto(urls[index], item.title, "carousel-image"));
+        media.replaceChildren(postPhoto(urls[index], title, imageClass, thumbnail));
         counter.textContent = (index + 1) + " / " + urls.length;
     }
-    if (urls.length > 1) {
-        counter.textContent = "1 / " + urls.length;
-        frame.append(
-            button("carousel-left", "❮", () => move(-1), "Previous photo"),
-            button("carousel-right", "❯", () => move(1), "Next photo"),
-            counter
-        );
+    bindSwipe(media, move);
+    function show(photos, label, initial = 0) {
+        urls = photos;
+        title = label;
+        index = initial < urls.length ? initial : 0;
+        media.classList.toggle("swipe-photos", urls.length > 1);
+        counter.hidden = urls.length < 2;
+        if (urls.length) move(0);
+        else media.replaceChildren();
     }
-    return el("div", "post-carousel", frame);
+    return { show, move, get index() { return index; } };
+}
+
+export function carousel(item, urls, { frameClass, imageClass = "", thumbnail = false, arrows = false }) {
+    if (urls.length === 1) {
+        return { frame: el("div", frameClass, postPhoto(urls[0], item.title, imageClass, thumbnail)), index: 0 };
+    }
+    const media = el("div", "photo-slide");
+    const counter = el("div", "carousel-counter");
+    const frame = el("div", frameClass, media);
+    const gallery = initCarousel(media, counter, imageClass, thumbnail);
+    gallery.show(urls, item.title);
+    if (arrows) {
+        frame.append(
+            button("carousel-left", "❮", () => gallery.move(-1), "Previous photo"),
+            button("carousel-right", "❯", () => gallery.move(1), "Next photo")
+        );
+    } else {
+        frame.classList.add("photo-preview");
+    }
+    frame.append(counter);
+    return { frame, get index() { return gallery.index; } };
 }
 
 function comments(item, count, context, status) {
@@ -143,7 +196,12 @@ function feedCard(card, item, urls, data, author, context) {
         header.append(follow);
     }
     card.append(header);
-    if (urls.length) card.append(carousel(item, urls));
+    if (urls.length) {
+        const { frame } = carousel(item, urls, {
+            frameClass: "carousel-image-container", imageClass: "carousel-image", arrows: true
+        });
+        card.append(el("div", "post-carousel", frame));
+    }
 
     const thread = comments(item, data.comments_count, context, status);
     const total = el("p", "like-count");
@@ -195,14 +253,16 @@ export function postCard(data, context) {
             event.stopPropagation();
             run(remove, status, () => context.remove(item.id));
         }, "Remove bookmark");
-        card.append(urls.length ? el("div", "saved-post-image-wrapper", postPhoto(urls[0], title, "saved-post-image", true))
-            : el("div", "saved-post-no-image", "No photo"),
+        const preview = urls.length ? carousel(item, urls, {
+            frameClass: "saved-post-image-wrapper", imageClass: "saved-post-image", thumbnail: true
+        }) : null;
+        card.append(preview?.frame ?? el("div", "saved-post-no-image", "No photo"),
             el("div", "saved-post-content", el("div", "saved-post-top", el("h3", "", title), remove),
                 el("p", "saved-post-story", item.content), status));
-        activate(card, () => context.open(item.id));
+        activate(card, () => context.open(item.id, preview?.index));
     } else {
         card.append(profileLink(item.owner, context.navigate), el("h3", "", title),
-            urls.length ? postPhoto(urls[0], title, "explore-photo") : null,
+            urls.length ? carousel(item, urls, { frameClass: "explore-photos", imageClass: "explore-photo" }).frame : null,
             el("p", "", item.content),
             item.trip_type && el("p", "", "Topic: " + item.trip_type),
             el("p", "", data.votes + " likes"), el("p", "", data.comments_count + " comments"));

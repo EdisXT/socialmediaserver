@@ -1,7 +1,7 @@
-import { request } from "./api.js?v=07-auth";
-import { deletePost, editPost } from "./posts.js?v=07-auth";
-import { postCard } from "./components/post-card.js?v=07-auth";
-import { button, byId, el } from "./utils/dom.js?v=07-auth";
+import { request } from "./api.js?v=08-profile";
+import { deletePost, editPost } from "./posts.js?v=08-profile";
+import { postCard } from "./components/post-card.js?v=08-profile";
+import { button, byId, el } from "./utils/dom.js?v=08-profile";
 
 const pageSize = 10;
 
