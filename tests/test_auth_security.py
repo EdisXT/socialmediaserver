@@ -149,12 +149,29 @@ def test_live_templates_reject_local_settings():
 
     config = {**settings.model_dump(), "require_live_settings": True, "allow_local_media": False,
               "api_url": "https://api.emberlylife.net", "frontend_url": "https://emberlylife.net",
-              "resend_api_key": "synthetic-test"}
+              "resend_api_key": "re_" + "s" * 32}
     assert not Settings(_env_file=None, **config).local_media_enabled
     for invalid in ({"frontend_url": "http://localhost:5500"}, {"api_url": "http://127.0.0.1:8000"},
-                    {"allow_local_media": True}, {"secret_key": ""}, {"resend_api_key": "disabled"}):
+                    {"allow_local_media": True}, {"secret_key": ""}, {"resend_api_key": "disabled"},
+                    {"resend_api_key": "wrong-credential-without-provider-prefix"}):
         with pytest.raises(ValidationError):
             Settings(_env_file=None, **{**config, **invalid})
+
+
+@pytest.mark.parametrize("credential", ["database_password", "secret_key", "email_password"])
+@pytest.mark.parametrize("require_live", [True, False])
+def test_live_mail_rejects_reused_credentials(credential, require_live):
+    from pydantic import ValidationError
+    from app.config import Settings
+
+    # Even a password that looks like a provider key must never be sent to Resend.
+    shared = "re_" + "x" * 32
+    config = {**settings.model_dump(), "require_live_settings": require_live, "allow_local_media": False,
+              "api_url": "https://api.emberlylife.net", "frontend_url": "https://emberlylife.net",
+              credential: shared, "resend_api_key": shared}
+    with pytest.raises(ValidationError) as error:
+        Settings(_env_file=None, **config)
+    assert shared not in str(error.value)
 
 
 def test_provider_error_is_private(client, test_user, monkeypatch, caplog):

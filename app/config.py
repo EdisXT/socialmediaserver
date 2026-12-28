@@ -1,3 +1,5 @@
+import re
+
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -30,6 +32,11 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_live_settings(self):
+        # Live URLs enable outbound mail even without REQUIRE_LIVE_SETTINGS.
+        if self.browser_origins == LIVE_ORIGINS and self.resend_api_key not in ("", "disabled"):
+            if (not re.fullmatch(r"re_[A-Za-z0-9_.-]{15,}", self.resend_api_key)
+                    or self.resend_api_key in (self.database_password, self.secret_key, self.email_password)):
+                raise ValueError("Configure a dedicated Resend sending key.")
         if self.require_live_settings and (
             self.browser_origins != LIVE_ORIGINS
             or self.allow_local_media
