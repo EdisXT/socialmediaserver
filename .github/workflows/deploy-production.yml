@@ -1,4 +1,4 @@
-name: Build and Deploy Code
+name: Deploy production
 
 on:
   workflow_run:
@@ -13,7 +13,9 @@ permissions:
 
 jobs:
   deploy:
+    # Keep both triggers offline until the owner verifies the initial v2 cutover.
     if: >-
+      vars.VORTEX_V2_CUTOVER_VERIFIED == 'a4ee8b202fc9fef7d41b5f5331745d01d5f82cfa' &&
       github.repository == 'EdisXT/socialmediaserver' &&
       github.ref == 'refs/heads/main' &&
       (github.event_name == 'workflow_dispatch' ||
@@ -26,6 +28,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: testing
     timeout-minutes: 15
+    # Share the old workflow’s lock even if a queued manual run resumes.
     concurrency:
       group: vortex-production
       cancel-in-progress: false

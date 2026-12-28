@@ -1,11 +1,17 @@
 # Deploying Vortex
 
-Keep the old workflow disabled until main contains the reviewed replacement. Merging the replacement can trigger deployment if GitHub treats it as a new enabled workflow. Confirm credential remediation and the existing server configuration before merging. Never rerun the historical deployment job.
+Merging is separate from activation. Leave the repository Actions variable `VORTEX_V2_CUTOVER_VERIFIED` unset. Both automatic and manual deployments skip the entire job until the owner confirms the initial release. Keep `build-deploy.yml` disabled.
+
+Before enabling deployment, verify the staged release's database access restrictions, retirement of affected credentials and working pgAdmin connections. Complete the release-kit switch under the shared lock, including Nginx, the restricted backend, four messaging listeners and the frontend. Require successful public HTTPS, asset, authentication, image and messaging checks.
+
+Only after those checks pass, set `VORTEX_V2_CUTOVER_VERIFIED` to the verified initial release SHA `a4ee8b202fc9fef7d41b5f5331745d01d5f82cfa` under **Settings → Secrets and variables → Actions → Variables**. This is a one-time owner confirmation. It does not select the revision to deploy. Subsequent main pushes and manual dispatches still require successful checks on the exact current main commit. Setting the variable does not replay skipped jobs.
+
+Both workflows share the `vortex-production` concurrency group and the exclusive server lock `/run/vortex-deploy.lock`. Hold that same lock for the initial cutover through public verification. Disabling the old workflow leaves queued runs in place. Once main advances, their original commit fails the current-main check before SSH.
 
 The job uses the existing GitHub environment `testing` and `PROD_HOST`, `PROD_USERNAME`, and `PROD_PASSWORD`. Keep its approval and branch protections. The SSH account must be root or able to use sudo with the existing password. The runner checks the server against the public Ed25519 key previously trusted by the owner, stored under a host alias. Investigate any mismatch through the provider console.
 
 - Automatic runs require a successful **Vortex checks** push on the current main SHA. Pull request runs cannot deploy.
-- For a manual run select **Actions → Build and Deploy Code → Run workflow → main**. If disabled, enable only the reviewed version on main. Manual runs also require a successful main push for the same SHA.
+- For a manual run select **Actions → Deploy production → Run workflow → main**. If disabled, confirm the path is `deploy-production.yml` before enabling it. Manual runs also require a successful main push for the same SHA.
 - Verify the API health, login, posts, images and live messages after deployment. A successful file transfer alone cannot verify user flows.
 
 ## Existing server requirements

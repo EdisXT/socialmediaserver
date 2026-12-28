@@ -8,7 +8,7 @@ import yaml
 def test_only_local_checks_are_configured():
     workflows = Path(__file__).resolve().parents[1] / ".github" / "workflows"
     files = [p for p in workflows.iterdir() if p.suffix in (".yml", ".yaml")]
-    assert {p.name for p in files} == {"vortex-checks.yml", "build-deploy.yml"}
+    assert {p.name for p in files} == {"vortex-checks.yml", "deploy-production.yml"}
     source = (workflows / "vortex-checks.yml").read_text()
     # BaseLoader keeps the GitHub Actions 'on' key as text.
     workflow = yaml.load(source, Loader=yaml.BaseLoader)
@@ -57,9 +57,10 @@ def test_only_local_checks_are_configured():
 
 
 def test_deploy_is_separate_from_ci():
-    source = (Path(__file__).resolve().parents[1] / ".github/workflows/build-deploy.yml").read_text()
+    source = (Path(__file__).resolve().parents[1] / ".github/workflows/deploy-production.yml").read_text()
     workflow = yaml.load(source, Loader=yaml.BaseLoader)
     assert set(workflow) == {"name", "on", "permissions", "jobs"}
+    assert workflow["name"] == "Deploy production"
     assert workflow["on"] == {
         "workflow_run": {"workflows": ["Vortex checks"], "types": ["completed"], "branches": ["main"]},
         "workflow_dispatch": "",
@@ -70,7 +71,9 @@ def test_deploy_is_separate_from_ci():
     assert set(job) == {"runs-on", "environment", "if", "timeout-minutes", "steps", "concurrency"}
     assert job["runs-on"] == "ubuntu-latest" and job["environment"] == "testing"
     assert job["concurrency"] == {"group": "vortex-production", "cancel-in-progress": "false"}
+    # The gate covers both events at job level, before any step or environment access.
     assert " ".join(job["if"].split()) == (
+        "vars.VORTEX_V2_CUTOVER_VERIFIED == 'a4ee8b202fc9fef7d41b5f5331745d01d5f82cfa' && "
         "github.repository == 'EdisXT/socialmediaserver' && github.ref == 'refs/heads/main' && "
         "(github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && "
         "github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' && "
