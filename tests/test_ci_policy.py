@@ -8,7 +8,7 @@ import yaml
 def test_only_local_checks_are_configured():
     workflows = Path(__file__).resolve().parents[1] / ".github" / "workflows"
     files = [p for p in workflows.iterdir() if p.suffix in (".yml", ".yaml")]
-    assert {p.name for p in files} == {"vortex-checks.yml", "build-deploy.yml"}
+    assert {p.name for p in files} == {"vortex-checks.yml", "deploy-production.yml"}
     source = (workflows / "vortex-checks.yml").read_text()
     # BaseLoader keeps the GitHub Actions 'on' key as text.
     workflow = yaml.load(source, Loader=yaml.BaseLoader)
@@ -57,9 +57,10 @@ def test_only_local_checks_are_configured():
 
 
 def test_deploy_is_separate_from_ci():
-    source = (Path(__file__).resolve().parents[1] / ".github/workflows/build-deploy.yml").read_text()
+    source = (Path(__file__).resolve().parents[1] / ".github/workflows/deploy-production.yml").read_text()
     workflow = yaml.load(source, Loader=yaml.BaseLoader)
     assert set(workflow) == {"name", "on", "permissions", "jobs"}
+    assert workflow["name"] == "Deploy production"
     assert workflow["on"] == {
         "workflow_run": {"workflows": ["Vortex checks"], "types": ["completed"], "branches": ["main"]},
         "workflow_dispatch": "",

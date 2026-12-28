@@ -1,4 +1,4 @@
-name: Build and Deploy Code
+name: Deploy production
 
 on:
   workflow_run:
@@ -26,6 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: testing
     timeout-minutes: 15
+    # Share the old workflow’s lock even if a queued manual run resumes.
     concurrency:
       group: vortex-production
       cancel-in-progress: false
