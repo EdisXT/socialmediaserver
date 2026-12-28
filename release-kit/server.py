@@ -283,7 +283,10 @@ def finish_env(env, db):
     mail = getpass.getpass('Approved replacement Resend sending key: ')
     check(re.fullmatch('[A-Za-z0-9_-]{32,}',password) and password != env['DATABASE_PASSWORD'],
           'use a new random URL-safe DB password, 32+ characters')
-    check(re.fullmatch('[A-Za-z0-9_.-]{16,}',mail) and mail != env.get('RESEND_API_KEY'), 'unexpected provider key format')
+    check(re.fullmatch(r're_[A-Za-z0-9_.-]{15,}', mail)
+          and mail not in (password, env.get('DATABASE_PASSWORD'), env.get('SECRET_KEY'),
+                           env.get('EMAIL_PASSWORD'), env.get('RESEND_API_KEY')),
+          'use a dedicated replacement Resend sending key')
     check(env.get('ALGORITHM') in {'HS256','HS384','HS512'} and int(env['ACCESS_TOKEN_EXPIRE_MINUTES'])>0,
           'review JWT settings')
     cfg = dict(DATABASE_HOSTNAME='127.0.0.1', DATABASE_PORT='5432', DATABASE_NAME=db,
