@@ -23,7 +23,7 @@ for path in index.html js/bootstrap.js js/app.js js/config.js views/auth.html vi
         index.html) url="$site/" ;;
         reset-password/index.html) url="$site/reset-password/" ;;
         images/*) url="$site/$path" ;;
-        *) url="$site/$path?v=07-auth" ;;
+        *) url="$site/$path?v=08-profile" ;;
     esac
     expected=$(git show "$sha:travelsocial/$path" | shasum -a 256)
     actual=$(curl -q -sf --max-time 12 "$url" | shasum -a 256)

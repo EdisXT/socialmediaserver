@@ -1,20 +1,20 @@
-import { apiOrigin } from "./config.js?v=07-auth";
-import { session } from "./api.js?v=07-auth";
-import { initAuth } from "./auth.js?v=07-auth";
-import { initNavigation } from "./navigation.js?v=07-auth";
-import { initFeed } from "./feed.js?v=07-auth";
-import { initExplore } from "./explore.js?v=07-auth";
-import { initPosts } from "./posts.js?v=07-auth";
-import { initProfiles, initModal } from "./profiles.js?v=07-auth";
-import { initNotifications } from "./notifications.js?v=07-auth";
-import { initMessages } from "./messages.js?v=07-auth";
-import { initSaved } from "./saved.js?v=07-auth";
-import { byId } from "./utils/dom.js?v=07-auth";
+import { apiOrigin } from "./config.js?v=08-profile";
+import { session } from "./api.js?v=08-profile";
+import { initAuth } from "./auth.js?v=08-profile";
+import { initNavigation } from "./navigation.js?v=08-profile";
+import { initFeed } from "./feed.js?v=08-profile";
+import { initExplore } from "./explore.js?v=08-profile";
+import { initPosts } from "./posts.js?v=08-profile";
+import { initProfiles, initModal } from "./profiles.js?v=08-profile";
+import { initNotifications } from "./notifications.js?v=08-profile";
+import { initMessages } from "./messages.js?v=08-profile";
+import { initSaved } from "./saved.js?v=08-profile";
+import { byId } from "./utils/dom.js?v=08-profile";
 
 const views = ["home", "explore", "messages", "notifications", "profile", "saved", "create", "auth"];
 
 async function fragment(name) {
-    const response = await fetch("./views/" + name + ".html?v=07-auth", { mode: "same-origin", redirect: "error", cache: "no-cache" });
+    const response = await fetch("./views/" + name + ".html?v=08-profile", { mode: "same-origin", redirect: "error", cache: "no-cache" });
     if (!response.ok) throw new Error("Missing view");
     // Only these bundled, same-origin documents are parsed as markup.
     const parsed = new DOMParser().parseFromString(await response.text(), "text/html");

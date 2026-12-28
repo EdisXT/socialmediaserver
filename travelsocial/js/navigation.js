@@ -1,4 +1,4 @@
-import { byId, el } from "./utils/dom.js?v=07-auth";
+import { byId, el } from "./utils/dom.js?v=08-profile";
 
 export function initNavigation(routes, signedIn) {
     const menu = byId("mobile-more-menu");

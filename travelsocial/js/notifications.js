@@ -1,5 +1,5 @@
-import { request } from "./api.js?v=07-auth";
-import { button, byId, el, picture, reader, run } from "./utils/dom.js?v=07-auth";
+import { request } from "./api.js?v=08-profile";
+import { button, byId, el, picture, reader, run } from "./utils/dom.js?v=08-profile";
 
 const verbs = new Map([
     ["follow", "followed you"], ["like", "liked your post"],

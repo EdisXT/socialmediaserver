@@ -97,6 +97,26 @@ def test_account_details(client, test_user, test_user2):
                       json={"username": test_user["username"]}).status_code == 409
 
 
+def test_profile_email_is_private_and_read_only(client, test_user, test_user2, test_posts):
+    owner, viewer = headers(test_user), headers(test_user2)
+    profile = f"/users/{test_user['id']}/profile"
+    assert client.get(profile).status_code == 401
+    assert client.get("/users/me").status_code == 401
+    for path in (profile, "/users/search?query=testuser", "/users/suggestions",
+                 f"/posts/?user_id={test_user['id']}", f"/posts/{test_posts[0].id}"):
+        response = client.get(path, headers=viewer)
+        assert response.status_code == 200 and response.json()
+        assert '"email"' not in response.text
+        assert test_user["email"] not in response.text
+
+    result = client.put("/users/profile", headers=owner,
+                        json={"email": "changed@example.com", "bio": "Updated"})
+    assert result.status_code == 200
+    assert result.json()["bio"] == "Updated"
+    assert client.get("/users/me", headers=owner).json()["email"] == test_user["email"]
+    assert client.get("/users/me", headers=viewer).json()["email"] == test_user2["email"]
+
+
 def test_other_account_cannot_remove_interactions_or_clear_notifications(client, session, test_user, test_user2):
     owner, viewer = headers(test_user), headers(test_user2)
     post = client.post("/posts/", headers=owner, json={"title": "Trip", "content": "Trip"}).json()

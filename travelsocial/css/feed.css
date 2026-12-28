@@ -145,6 +145,14 @@
     background: #f1f1f1;
 }
 
+.photo-slide { height: 100%; }
+.swipe-photos { touch-action: pan-y pinch-zoom; }
+.photo-preview { position: relative; }
+.photo-preview .carousel-counter { display: none; }
+@media (any-pointer: coarse) {
+    .photo-preview .carousel-counter { display: block; }
+}
+
 .carousel-image {
     width: 100%;
     height: 100%;
@@ -183,6 +191,7 @@
 }
 
 .carousel-counter {
+    pointer-events: none;
     position: absolute;
     right: 12px;
     top: 12px;

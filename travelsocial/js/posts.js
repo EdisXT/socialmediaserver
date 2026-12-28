@@ -1,6 +1,6 @@
-import { post, request, uploadMedia } from "./api.js?v=07-auth";
-import { localMode } from "./config.js?v=07-auth";
-import { button, byId, el, submit } from "./utils/dom.js?v=07-auth";
+import { post, request, uploadMedia } from "./api.js?v=08-profile";
+import { localMode } from "./config.js?v=08-profile";
+import { button, byId, el, submit } from "./utils/dom.js?v=08-profile";
 
 async function compressImage(file) {
     if (file.size <= 8 * 1024 * 1024) return file;

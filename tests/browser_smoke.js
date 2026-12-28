@@ -28,6 +28,9 @@
             return Response.json({ detail: unsafe + "x".repeat(200) }, { status: 409 });
         }
         calls.push(options.method + " " + pathname);
+        if (pathname === "/users/profile" && options.method === "PUT") {
+            assert(!("email" in JSON.parse(options.body)), "Profile update included email");
+        }
         if (pathname === "/forgot-password" || pathname === "/reset-password") {
             assert(!search && !options.headers.Authorization, "Recovery must be anonymous");
         }
@@ -87,6 +90,42 @@
     const contains = (selector, value) => wait(selector, node => node.textContent.includes(value));
     const loaded = (selector, width = 32) => wait(selector, img =>
         img.complete && img.naturalWidth === width && img.src.startsWith("blob:"));
+    function swipe(selector, dx, dy = 0, cancel = false) {
+        const target = $(selector);
+        const point = (x, y) => new Touch({ identifier: 1, target, clientX: 120 + x, clientY: 100 + y });
+        function send(type, touch, active) {
+            const event = new TouchEvent(type, { bubbles: true, cancelable: true,
+                touches: active ? [touch] : [], changedTouches: [touch] });
+            target.dispatchEvent(event);
+            return event.defaultPrevented;
+        }
+        send("touchstart", point(0, 0), true);
+        const end = point(dx, dy);
+        assert(!send("touchmove", end, true), "Native scrolling blocked");
+        return send(cancel ? "touchcancel" : "touchend", end, false);
+    }
+    async function checkSwipe(selector) {
+        const media = $(selector).parentElement;
+        assert(getComputedStyle(media).touchAction.includes("pan-y"), "Missing vertical scroll support");
+        assert(!swipe(selector, 45, 95) && !swipe(selector, 10) && !swipe(selector, -80, 0, true),
+            "Scroll, tap or cancelled swipe consumed");
+        await loaded(selector);
+        assert(swipe(selector, -80, 6), "Left swipe did not suppress accidental click");
+        await loaded(selector, 33);
+        assert(swipe(selector, 80), "Right swipe ignored");
+        await loaded(selector);
+    }
+    function checkExploreIcon() {
+        const icon = $('.nav-button[data-view="explore"] .nav-icon');
+        const svg = icon.querySelector("svg");
+        const peer = $('.nav-button[data-view="home"] .nav-icon');
+        assert(svg.clientHeight === peer.clientHeight && svg.clientWidth === svg.clientHeight,
+            "Explore icon size");
+        const { left, width } = icon.getBoundingClientRect();
+        const bounds = svg.getBoundingClientRect();
+        assert(Math.abs(left + width / 2 - bounds.left - bounds.width / 2) < 1 &&
+            getComputedStyle(svg).stroke === getComputedStyle(icon).color, "Explore icon alignment or color");
+    }
     function files(selector, number) {
         const data = new DataTransfer();
         const canvas = document.createElement("canvas");
@@ -303,8 +342,10 @@
             click(".post-username");
             await contains("#traveler-profile-section", unsafe);
             assert(!count("GET /messages/conversations"), "Hidden inbox fetch");
+            checkExploreIcon();
             click("#theme-toggle-button");
             assert(document.body.classList.contains("dark-mode"), "Dark mode");
+            checkExploreIcon();
             go("create");
             assert(document.documentElement.scrollWidth <= innerWidth, "Composer overflow");
             assert(getComputedStyle($(".photo-upload-area")).backgroundColor !== "rgb(255, 255, 255)", "Dark uploader");
@@ -332,6 +373,7 @@
         await loaded(".carousel-image");
         await contains("#feed", "Recommended");
         assert(document.querySelectorAll("#feed .feed-section").length === 2, "Sparse primary sections");
+        await checkSwipe(".carousel-image");
         click(".carousel-right");
         await contains(".carousel-counter", "2 / 2");
         await loaded(".carousel-image", 33);
@@ -353,10 +395,13 @@
         go("saved");
         await contains(".saved-post-card", unsafe);
         await loaded(".saved-post-image");
+        await checkSwipe(".saved-post-image");
+        assert($("#profile-post-modal").hidden, "Swipe opened saved post");
         $(".saved-post-card").focus();
         $(".saved-post-card").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
         await contains("#profile-post-modal-title", unsafe);
         await loaded(".modal-photo");
+        await checkSwipe(".modal-photo");
         click("#profile-post-modal-next");
         await loaded(".modal-photo", 33);
         click("#profile-post-modal-prev");
@@ -371,6 +416,19 @@
         await wait("#profile-trips-section:not([hidden]) .profile-trip-card");
         assert(!$(".profile-trip-card").textContent.includes("Hidden historic"), "Grid metadata");
         await loaded("#profile-trips-section:not([hidden]) .profile-trip-card img");
+        await checkSwipe(".profile-trip-card img");
+        swipe(".profile-trip-card img", -80);
+        click(".profile-trip-card");
+        await loaded(".modal-photo", 33);
+        await contains("#profile-post-modal-counter", "2 / 2");
+        click("#close-profile-post-modal");
+        assert(!$("#my-profile-container").textContent.includes("hello@example.com") &&
+            !$("#edit-email").getClientRects().length, "Profile exposed private email");
+        click("#open-edit-profile-button");
+        assert($("#edit-email").readOnly && $("#edit-email").value === "hello@example.com" &&
+            $("#edit-email").offsetHeight && $("#edit-email").labels.length, "Owner email missing or editable");
+        click("#cancel-edit-profile-button");
+        assert(!$("#edit-email").getClientRects().length, "Email visible after cancelling");
         click("#open-edit-profile-button");
         fill("#edit-bio", unsafe);
         fill("#edit-home-country", "Norway");
@@ -393,6 +451,8 @@
         assert(!$("#explore-results").textContent.includes("Hidden historic"), "Explore metadata");
         assert(document.documentElement.scrollWidth <= innerWidth, "Explore overflow");
         await loaded(".explore-photo");
+        await checkSwipe(".explore-photo");
+        assert(!$("#edit-email").value, "Profile email retained on navigation");
         fill("#explore-search", "Offline archive");
         submit("#explore-form");
         await wait("#explore-results .local-photo-missing input");
